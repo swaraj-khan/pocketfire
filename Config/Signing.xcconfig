@@ -1,0 +1,13 @@
+// Signing for the Pocketfire app target.
+//
+// To build on your own iPhone, create Config/Local.xcconfig (it's git-ignored) containing:
+//
+//   DEVELOPMENT_TEAM = ABCDE12345                       // Xcode ▸ Settings ▸ Accounts ▸ your team
+//   POCKETFIRE_BUNDLE_ID = com.yourname.pocketfire      // bundle IDs are unique per team
+//
+// Then run `xcodegen generate`. See CONTRIBUTING.md.
+
+POCKETFIRE_BUNDLE_ID = com.swarajkhan.pocketfire
+CODE_SIGN_STYLE = Automatic
+
+#include? "Local.xcconfig"

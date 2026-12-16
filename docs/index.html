@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocketfire: private, offline AI for iPhone</title>
+  <meta name="description" content="Pocketfire runs Qwen, Gemma, Llama and 30+ open AI models entirely on your iPhone with Apple MLX. No cloud, no account, works in airplane mode. Free and open source.">
+  <meta name="theme-color" content="#141210">
+  <link rel="canonical" href="https://swaraj-khan.github.io/pocketfire/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pocketfire: a campfire in your pocket">
+  <meta property="og:description" content="Private AI that runs entirely on your iPhone. No cloud. No account. Works in airplane mode.">
+  <meta property="og:url" content="https://swaraj-khan.github.io/pocketfire/">
+  <meta property="og:image" content="https://swaraj-khan.github.io/pocketfire/assets/social-preview.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://swaraj-khan.github.io/pocketfire/assets/social-preview.jpg">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔥</text></svg>">
+  <style>
+    :root {
+      --ember: #F2683C; --ember-deep: #C2451E; --amber: #F5B25C;
+      --bg: #FAF7F2; --surface: #FFFFFF; --raised: #F1ECE4; --line: #E4DDD2;
+      --text: #1C1917; --muted: #6B635A;
+      --radius: 22px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #141210; --surface: #1E1B18; --raised: #2A2622; --line: #3A342E; --text: #F5F1EA; --muted: #A59C91; }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+    a { color: var(--ember); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    h1, h2, h3 { font-family: var(--rounded); line-height: 1.15; letter-spacing: -0.01em; margin: 0; }
+    h2 { font-size: clamp(30px, 4vw, 44px); margin-bottom: 14px; }
+    .lead { color: var(--muted); font-size: 19px; max-width: 680px; }
+    section { padding: 96px 0; }
+    .eyebrow { color: var(--ember); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: 13px; margin-bottom: 10px; }
+
+    /* Nav */
+    nav { position: sticky; top: 0; z-index: 10; backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px);
+          background: color-mix(in srgb, var(--bg) 78%, transparent); border-bottom: 1px solid var(--line); }
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+    .brand { display: flex; gap: 8px; align-items: center; font: 800 20px var(--rounded); color: var(--text); }
+    .brand:hover { text-decoration: none; }
+    nav ul { display: flex; gap: 26px; list-style: none; margin: 0; padding: 0; font-size: 15px; }
+    nav ul a { color: var(--muted); }
+    nav ul a:hover { color: var(--text); text-decoration: none; }
+    @media (max-width: 760px) { nav ul li:not(:last-child) { display: none; } }
+
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px; font-weight: 650; font-size: 16px; transition: transform .15s ease, box-shadow .15s ease; }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary { background: var(--ember-deep); color: #fff; box-shadow: 0 8px 24px -8px rgba(194, 69, 30, .7); }
+    .btn-ghost { border: 1px solid var(--line); color: var(--text); background: var(--surface); }
+    .btn-small { padding: 8px 16px; font-size: 14px; }
+
+    /* Hero */
+    .hero { position: relative; overflow: hidden; padding: 72px 0 40px; background:
+      radial-gradient(800px 420px at 85% 30%, rgba(242,104,60,.22), transparent 70%),
+      radial-gradient(600px 400px at 5% 0%, rgba(245,178,92,.14), transparent 70%); }
+    .hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; }
+    .hero h1 { font-size: clamp(46px, 7vw, 82px); font-weight: 850; }
+    .hero h1 .flame { display: inline-block; filter: drop-shadow(0 6px 18px rgba(242,104,60,.55)); }
+    .tagline { font: 800 clamp(24px, 3vw, 34px) var(--rounded); background: linear-gradient(90deg, var(--amber), var(--ember)); -webkit-background-clip: text; background-clip: text; color: transparent; margin: 14px 0 18px; }
+    .hero p.sub { color: var(--muted); font-size: 20px; margin: 0 0 30px; max-width: 520px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+    .chip { padding: 6px 14px; border-radius: 999px; background: var(--raised); color: var(--muted); font-size: 14px; font-weight: 600; }
+    .hero img { width: 100%; height: auto; }
+    @media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } }
+
+    /* Features */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; margin-top: 44px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
+    .card .icon { font-size: 30px; }
+    .card h3 { font-size: 20px; margin: 12px 0 6px; }
+    .card p { margin: 0; color: var(--muted); font-size: 16px; }
+
+    /* Story */
+    .story { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .story .wrap { max-width: 760px; }
+    .story p { font-size: 19px; }
+    .story blockquote { margin: 30px 0; padding: 4px 0 4px 22px; border-left: 4px solid var(--ember); font: 700 24px/1.4 var(--rounded); }
+    .story .sign { color: var(--muted); font-style: italic; }
+
+    /* Screens */
+    .screens picture img { width: 100%; height: auto; margin-top: 36px; }
+
+    /* How it works */
+    .steps { counter-reset: step; display: grid; gap: 16px; margin-top: 40px; }
+    .step { display: grid; grid-template-columns: 56px 1fr; gap: 18px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
+    .step::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px;
+                    background: linear-gradient(135deg, var(--amber), var(--ember-deep)); color: #fff; font: 800 20px var(--rounded); }
+    .step h3 { font-size: 19px; margin-bottom: 4px; }
+    .step p { margin: 0; color: var(--muted); }
+    code { font-family: var(--mono); font-size: .88em; background: var(--raised); padding: 2px 6px; border-radius: 6px; }
+
+    /* Quick start */
+    pre { background: #141210; color: #F5F1EA; border-radius: var(--radius); padding: 24px; overflow-x: auto; font: 14.5px/1.7 var(--mono); border: 1px solid #3A342E; margin: 28px 0 0; }
+    pre .c { color: #A59C91; }
+
+    /* Roadmap */
+    .road { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px 28px; margin-top: 32px; padding: 0; list-style: none; }
+    .road li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .road li.done { color: var(--muted); }
+    .road li.done::before { content: "✓ "; color: #2E8A5B; font-weight: 800; }
+    .road li.next::before { content: "○ "; color: var(--ember); font-weight: 800; }
+
+    /* Join */
+    .join { text-align: center; background:
+      radial-gradient(700px 300px at 50% 0%, rgba(242,104,60,.18), transparent 70%); }
+    .join .lead { margin: 0 auto 30px; }
+    .join .cta { justify-content: center; }
+
+    footer { border-top: 1px solid var(--line); padding: 36px 0; color: var(--muted); font-size: 14px; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><span>🔥</span> Pocketfire</a>
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#story">Story</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#start">Get it</a></li>
+      <li><a class="btn btn-primary btn-small" href="https://github.com/swaraj-khan/pocketfire">★ Star on GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1><span class="flame">🔥</span> Pocketfire</h1>
+      <div class="tagline">A campfire in your pocket.</div>
+      <p class="sub">Private AI that runs entirely on your iPhone. Chat, read documents and understand photos with Qwen, Gemma, Llama and 30+ open models, with no cloud, no account and no signal needed.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/swaraj-khan/pocketfire">★ Star on GitHub</a>
+        <a class="btn btn-ghost" href="#start">Build it on your iPhone →</a>
+      </div>
+      <div class="chips">
+        <span class="chip">🔒 100% on-device</span>
+        <span class="chip">✈️ Works offline</span>
+        <span class="chip">🧠 32 models</span>
+        <span class="chip">💛 Open source · AGPL-3.0</span>
+      </div>
+    </div>
+    <img src="assets/screens-light.png" alt="Pocketfire on iPhone: onboarding, a chat explaining a German letter, the model catalog and the document library" width="1400" height="714">
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="eyebrow">What it does</div>
+    <h2>Everything a good assistant does.<br>Nothing leaves your phone.</h2>
+    <p class="lead">Pocketfire uses your iPhone's own GPU through Apple's MLX framework. Your words, your files and your photos never touch a server.</p>
+    <div class="grid">
+      <div class="card"><div class="icon">🔒</div><h3>Truly private</h3><p>No servers, accounts, analytics or telemetry. Chats live only in the app's sandbox.</p></div>
+      <div class="card"><div class="icon">✈️</div><h3>Works offline</h3><p>Download a model once, then use it on a plane, a mountain or the underground.</p></div>
+      <div class="card"><div class="icon">📄</div><h3>Reads documents</h3><p>PDFs (even scanned ones), Word, Markdown, RTF, HTML, CSV and JSON, all read on the phone.</p></div>
+      <div class="card"><div class="icon">📸</div><h3>Understands photos</h3><p>Snap a letter, a receipt or a sign. Text is recognized on-device, and vision models see the image too.</p></div>
+      <div class="card"><div class="icon">🧠</div><h3>32 open models</h3><p>Qwen 3.5, Gemma 4, Llama, Mistral, Phi-4, DeepSeek R1 and more, each labelled for how well it runs on <em>your</em> device.</p></div>
+      <div class="card"><div class="icon">📚</div><h3>Document library</h3><p>Keep important files handy and tap one to start a conversation about it.</p></div>
+      <div class="card"><div class="icon">🎛</div><h3>You're in control</h3><p>A system prompt, temperature and reply length for each chat, plus a context meter and live speed stats.</p></div>
+      <div class="card"><div class="icon">⚡️</div><h3>Siri &amp; Shortcuts</h3><p>"Ask Pocketfire" from Siri, Shortcuts or a Home Screen quick action.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="story" class="story">
+  <div class="wrap">
+    <div class="eyebrow">Why it exists</div>
+    <h2>A letter I couldn't read.</h2>
+    <p>I was 22 and had just moved to Germany, with one suitcase and a mailbox full of letters I couldn't read. Then one envelope came from the <strong>Ausländerbehörde</strong>, the immigration office. It was two pages of formal German, and a date that looked a lot like a deadline.</p>
+    <p>The obvious move was to photograph it and paste it into a cloud AI. My thumb froze over the button. That letter had my name, my address, my file number and my immigration status.</p>
+    <blockquote>Getting help shouldn't mean giving away your privacy.</blockquote>
+    <p>So I sat up until 2 a.m. with a dictionary instead. The letter turned out to be routine, but the question stayed with me: my iPhone has a GPU that sits idle all day, so why does every AI app send my words to someone else's computer?</p>
+    <p><strong>Pocketfire is the answer.</strong> Point it at a letter, a contract or a doctor's note and it explains it in plain English, right on the phone. The documents that matter most are the ones you shouldn't have to upload anywhere.</p>
+    <p class="sign">Swaraj, maintainer</p>
+  </div>
+</section>
+
+<section class="screens">
+  <div class="wrap">
+    <div class="eyebrow">The app</div>
+    <h2>Built to feel at home on iPhone.</h2>
+    <p class="lead">Native SwiftUI with Dark Mode, Dynamic Type, VoiceOver labels and haptics. There are no web views, and no waiting on a server.</p>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/screens-dark.png">
+      <img src="assets/screens-light.png" alt="Four Pocketfire screens" width="1400" height="714" loading="lazy">
+    </picture>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2>From prompt to answer, all inside your phone.</h2>
+    <div class="steps">
+      <div class="step"><div><h3>Pick a model that fits</h3><p>The curated catalog estimates each model's memory use against your device and labels it <em>Runs well</em>, <em>Tight fit</em> or <em>Too large</em>.</p></div></div>
+      <div class="step"><div><h3>Download it once</h3><p>Only the files MLX needs are fetched from Hugging Face, checked and kept out of iCloud backups. After that, no network is needed.</p></div></div>
+      <div class="step"><div><h3>Read attachments on-device</h3><p>PDFKit, Apple's Vision text recognition and a small built-in Word reader turn your files and photos into text the model can read.</p></div></div>
+      <div class="step"><div><h3>Generate on the GPU</h3><p><code>mlx-swift-lm</code> runs the model in unified memory and streams tokens back. You see the real tokens per second.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="start" style="padding-top: 0">
+  <div class="wrap">
+    <div class="eyebrow">Get it</div>
+    <h2>Build it on your iPhone in five minutes.</h2>
+    <p class="lead">You need a Mac with Xcode 27, an iPhone on iOS 18 or later, and a free Apple ID. An App Store version, a one-time purchase that funds development, is coming soon.</p>
+<pre><span class="c"># get the code and the project generator</span>
+git clone https://github.com/swaraj-khan/pocketfire.git && cd pocketfire
+brew install xcodegen
+xcodebuild -downloadComponent MetalToolchain
+
+<span class="c"># your signing team (this file is git-ignored)</span>
+printf 'DEVELOPMENT_TEAM = YOURTEAMID\nPOCKETFIRE_BUNDLE_ID = com.you.pocketfire\n' > Config/Local.xcconfig
+
+xcodegen generate && open Pocketfire.xcodeproj   <span class="c"># then ⌘R on your iPhone</span></pre>
+  </div>
+</section>
+
+<section style="padding-top: 0">
+  <div class="wrap">
+    <div class="eyebrow">Roadmap</div>
+    <h2>Where the fire is heading.</h2>
+    <ul class="road">
+      <li class="done">On-device chat with streaming</li>
+      <li class="done">Real model downloads with device-fit badges</li>
+      <li class="done">Photos, camera, PDF and Word attachments</li>
+      <li class="done">Document library</li>
+      <li class="done">Siri, Shortcuts and a quick action</li>
+      <li class="next">Personas</li>
+      <li class="next">Thinking view for reasoning models</li>
+      <li class="next">Reply versions</li>
+      <li class="next">Face ID lock</li>
+      <li class="next">Share extension</li>
+      <li class="next">Widgets and Control Center</li>
+      <li class="next">On-device voice input</li>
+    </ul>
+  </div>
+</section>
+
+<section class="join">
+  <div class="wrap">
+    <h2>Pull up a log. 🏕</h2>
+    <p class="lead">Pocketfire is built in the open, and first-time contributors are welcome. Add a model, fix a bug, translate the app, or just tell us how fast it runs on your phone.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/swaraj-khan/pocketfire">★ Star on GitHub</a>
+      <a class="btn btn-ghost" href="https://github.com/swaraj-khan/pocketfire/blob/main/CONTRIBUTING.md">Contribute</a>
+      <a class="btn btn-ghost" href="https://github.com/swaraj-khan/pocketfire/discussions">Join the discussion</a>
+      <a class="btn btn-ghost" href="https://github.com/sponsors/swaraj-khan">💛 Sponsor</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>🔥 Pocketfire · Free software under the <a href="https://github.com/swaraj-khan/pocketfire/blob/main/LICENSE">GNU AGPL v3</a></span>
+    <span>
+      <a href="https://github.com/swaraj-khan/pocketfire">GitHub</a> ·
+      <a href="https://github.com/swaraj-khan/pocketfire/blob/main/Pocketfire/Resources/PrivacyPolicy.md">Privacy</a> ·
+      <a href="https://github.com/swaraj-khan/pocketfire/blob/main/SECURITY.md">Security</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,40 @@
+name: 🐛 Bug report
+description: Something doesn't work the way it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time! The more detail, the faster it gets fixed.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Download Qwen3 1.7B
+        2. Attach a PDF
+        3. Ask "Summarize this"
+  - type: input
+    id: device
+    attributes:
+      label: Device and iOS version
+      placeholder: iPhone 15 Pro, iOS 18.4
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model in use
+      placeholder: mlx-community/Qwen3-1.7B-4bit
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console log
+      description: If you ran from Xcode, paste lines from the console (the "Engine" category is most useful). Please remove anything private.
+      render: text

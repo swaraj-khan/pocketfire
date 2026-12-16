@@ -1,0 +1,23 @@
+name: 🧠 Model request
+description: Suggest a model for the catalog.
+labels: [model]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: Hugging Face repo
+      placeholder: mlx-community/Qwen3.5-2B-4bit
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why this model?
+      description: What is it good at that the current catalog isn't?
+    validations:
+      required: true
+  - type: textarea
+    id: tested
+    attributes:
+      label: Tested on a device?
+      description: If you ran it, tell us your iPhone model, whether it loaded, and the tokens/sec.

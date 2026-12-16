@@ -1,0 +1,47 @@
+Pocketfire
+Copyright (C) 2026 Swaraj Khan and the Pocketfire contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, version 3 of the License.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License along
+with this program (see the LICENSE file). If not, see
+<https://www.gnu.org/licenses/>.
+
+
+ADDITIONAL PERMISSION UNDER GNU AGPL VERSION 3 SECTION 7 (App Store exception)
+
+As an additional permission under section 7 of the GNU Affero General Public
+License, version 3, you may convey covered works, in object code form, through
+Apple's App Store or any other app distribution service whose terms of service
+or usage rules (for example, limits on the number of devices, restrictions on
+redistribution, or digital rights management applied by the store) would
+otherwise conflict with this License, provided that:
+
+  1. the Corresponding Source of the covered work is available to every
+     recipient at no charge under the terms of this License, and
+  2. the covered work, its documentation or its listing states where that
+     Corresponding Source can be obtained.
+
+The restrictions imposed by such a distribution service are not considered
+"further restrictions" under section 7 or section 10 of this License for the
+purposes of this permission. You may remove this additional permission from
+your own copies or modified versions of this program.
+
+
+THIRD-PARTY SOFTWARE
+
+Pocketfire uses these open-source packages, each under its own license:
+
+  - MLX Swift and mlx-swift-lm (MIT), https://github.com/ml-explore
+  - swift-transformers and swift-huggingface (Apache 2.0),
+    https://github.com/huggingface
+  - Their dependencies, listed in Pocketfire.xcodeproj's Package.resolved
+
+Model weights are not part of Pocketfire. They are downloaded by the user from
+Hugging Face under each model's own license.

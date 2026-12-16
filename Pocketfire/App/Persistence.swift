@@ -1,0 +1,87 @@
+import Foundation
+import OSLog
+
+/// Everything Pocketfire saves between launches. A JSON stand-in until SwiftData arrives in Milestone 3.
+struct PersistedState: Codable, Sendable {
+    var conversations: [ConversationSnapshot]
+    var installedModelIDs: [String]
+    var defaultModelID: String?
+    var acceptedLicenses: [String]
+    /// Library documents. Optional so state saved before the Library worked still loads.
+    var documents: [Attachment]?
+}
+
+/// A value copy of `Conversation` that can be encoded.
+struct ConversationSnapshot: Codable, Sendable {
+    var id: UUID
+    var title: String
+    var modelID: String?
+    var messages: [ChatMessage]
+    var pinned: Bool
+    var updatedAt: Date
+    var systemPrompt: String?
+    var temperature: Double?
+    var maxTokens: Int?
+}
+
+extension Conversation {
+    convenience init(snapshot: ConversationSnapshot) {
+        self.init(
+            id: snapshot.id,
+            title: snapshot.title,
+            modelID: snapshot.modelID,
+            // Drop empty replies left behind if the app quit mid-generation.
+            messages: snapshot.messages.filter { $0.role == .user || !$0.text.isEmpty },
+            pinned: snapshot.pinned,
+            updatedAt: snapshot.updatedAt,
+            systemPrompt: snapshot.systemPrompt,
+            temperature: snapshot.temperature ?? Conversation.defaultTemperature,
+            maxTokens: snapshot.maxTokens ?? Conversation.defaultMaxTokens
+        )
+    }
+
+    var snapshot: ConversationSnapshot {
+        ConversationSnapshot(
+            id: id, title: title, modelID: modelID, messages: messages, pinned: pinned,
+            updatedAt: updatedAt, systemPrompt: systemPrompt, temperature: temperature, maxTokens: maxTokens
+        )
+    }
+}
+
+/// Reads and writes `PersistedState` as a JSON file in Application Support.
+enum StateStore {
+    private static let logger = Logger(subsystem: "com.swarajkhan.pocketfire", category: "StateStore")
+
+    static var fileURL: URL {
+        URL.applicationSupportDirectory.appending(path: "pocketfire-state.json")
+    }
+
+    static func load() -> PersistedState? {
+        let url = fileURL
+        guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return nil }
+        do {
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            return try decoder.decode(PersistedState.self, from: Data(contentsOf: url))
+        } catch {
+            logger.error("Failed to load saved state: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    static func save(_ state: PersistedState) {
+        do {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            let data = try encoder.encode(state)
+            try FileManager.default.createDirectory(
+                at: URL.applicationSupportDirectory, withIntermediateDirectories: true
+            )
+            // Readable after the first unlock, so saves while the phone is locked (e.g. during
+            // background downloads) still succeed. Still encrypted at rest.
+            try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch {
+            logger.error("Failed to save state: \(error.localizedDescription)")
+        }
+    }
+}

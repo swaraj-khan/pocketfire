@@ -1,0 +1,540 @@
+{
+  "version": 1,
+  "updated": "2026-12-16",
+  "models": [
+    {
+      "id": "mlx-community/Qwen3-0.6B-4bit",
+      "name": "Qwen3 0.6B",
+      "publisher": "Qwen",
+      "parameters": "0.6B",
+      "quantization": "4-bit",
+      "sizeBytes": 335450584,
+      "capabilities": [
+        "text",
+        "reasoning"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Tiny and fast. Great for quick answers on any supported iPhone.",
+      "contextLength": 32768,
+      "generalPurpose": true
+    },
+    {
+      "id": "mlx-community/Qwen3.5-0.8B-4bit",
+      "name": "Qwen3.5 0.8B",
+      "publisher": "Qwen",
+      "parameters": "0.8B",
+      "quantization": "4-bit",
+      "sizeBytes": 652027143,
+      "capabilities": [
+        "text",
+        "vision",
+        "reasoning"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Newest tiny Qwen. Fast on any iPhone, and it can read photos.",
+      "contextLength": 262144
+    },
+    {
+      "id": "mlx-community/LFM2.5-1.2B-Instruct-4bit",
+      "name": "LFM2.5 1.2B",
+      "publisher": "Liquid AI",
+      "parameters": "1.2B",
+      "quantization": "4-bit",
+      "sizeBytes": 663393252,
+      "capabilities": [
+        "text"
+      ],
+      "license": "lfm1.0",
+      "requiresLicenseAcceptance": true,
+      "summary": "Built for phones: very fast replies with long context.",
+      "contextLength": 128000,
+      "generalPurpose": true
+    },
+    {
+      "id": "mlx-community/Llama-3.2-1B-Instruct-4bit",
+      "name": "Llama 3.2 1B",
+      "publisher": "Meta",
+      "parameters": "1B",
+      "quantization": "4-bit",
+      "sizeBytes": 695283921,
+      "capabilities": [
+        "text"
+      ],
+      "license": "llama3.2",
+      "requiresLicenseAcceptance": true,
+      "summary": "Compact general-purpose assistant from Meta.",
+      "contextLength": 131072,
+      "generalPurpose": true
+    },
+    {
+      "id": "mlx-community/gemma-3-1b-it-qat-4bit",
+      "name": "Gemma 3 1B",
+      "publisher": "Google",
+      "parameters": "1B",
+      "quantization": "4-bit QAT",
+      "sizeBytes": 732577304,
+      "capabilities": [
+        "text"
+      ],
+      "license": "gemma",
+      "requiresLicenseAcceptance": true,
+      "summary": "Small Gemma with quantization-aware training for better quality at 4-bit.",
+      "contextLength": 32768,
+      "generalPurpose": true
+    },
+    {
+      "id": "mlx-community/Qwen2.5-Coder-1.5B-Instruct-4bit",
+      "name": "Qwen2.5 Coder 1.5B",
+      "publisher": "Qwen",
+      "parameters": "1.5B",
+      "quantization": "4-bit",
+      "sizeBytes": 880169718,
+      "capabilities": [
+        "text"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Writes and explains code. Small enough for any iPhone.",
+      "contextLength": 32768
+    },
+    {
+      "id": "mlx-community/Qwen3-1.7B-4bit",
+      "name": "Qwen3 1.7B",
+      "publisher": "Qwen",
+      "parameters": "1.7B",
+      "quantization": "4-bit",
+      "sizeBytes": 968080210,
+      "capabilities": [
+        "text",
+        "reasoning"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "The best all-rounder for most iPhones. Supports thinking mode.",
+      "contextLength": 32768,
+      "generalPurpose": true
+    },
+    {
+      "id": "mlx-community/DeepSeek-R1-Distill-Qwen-1.5B-4bit",
+      "name": "DeepSeek R1 Distill 1.5B",
+      "publisher": "DeepSeek",
+      "parameters": "1.5B",
+      "quantization": "4-bit",
+      "sizeBytes": 1011384346,
+      "capabilities": [
+        "text",
+        "reasoning"
+      ],
+      "license": "mit",
+      "requiresLicenseAcceptance": false,
+      "summary": "Thinks step by step before answering. Good for math puzzles.",
+      "contextLength": 131072
+    },
+    {
+      "id": "mlx-community/LFM2.5-VL-1.6B-4bit",
+      "name": "LFM2.5-VL 1.6B",
+      "publisher": "Liquid AI",
+      "parameters": "1.6B",
+      "quantization": "4-bit",
+      "sizeBytes": 1496381096,
+      "capabilities": [
+        "text",
+        "vision"
+      ],
+      "license": "lfm1.0",
+      "requiresLicenseAcceptance": true,
+      "summary": "Fast, lightweight image understanding.",
+      "contextLength": 128000
+    },
+    {
+      "id": "mlx-community/SmolLM3-3B-4bit",
+      "name": "SmolLM3 3B",
+      "publisher": "Hugging Face",
+      "parameters": "3B",
+      "quantization": "4-bit",
+      "sizeBytes": 1730051993,
+      "capabilities": [
+        "text",
+        "reasoning"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Fully open model with strong reasoning for its size.",
+      "contextLength": 65536,
+      "generalPurpose": true
+    },
+    {
+      "id": "mlx-community/Qwen3.5-2B-4bit",
+      "name": "Qwen3.5 2B",
+      "publisher": "Qwen",
+      "parameters": "2B",
+      "quantization": "4-bit",
+      "sizeBytes": 1749079691,
+      "capabilities": [
+        "text",
+        "vision",
+        "reasoning"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "A smart everyday assistant that also understands images.",
+      "contextLength": 262144
+    },
+    {
+      "id": "mlx-community/Qwen3-VL-2B-Instruct-4bit",
+      "name": "Qwen3-VL 2B",
+      "publisher": "Qwen",
+      "parameters": "2B",
+      "quantization": "4-bit",
+      "sizeBytes": 1782040921,
+      "capabilities": [
+        "text",
+        "vision"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Understands photos and screenshots. The lightest vision pick.",
+      "contextLength": 262144
+    },
+    {
+      "id": "mlx-community/Llama-3.2-3B-Instruct-4bit",
+      "name": "Llama 3.2 3B",
+      "publisher": "Meta",
+      "parameters": "3B",
+      "quantization": "4-bit",
+      "sizeBytes": 1807496278,
+      "capabilities": [
+        "text"
+      ],
+      "license": "llama3.2",
+      "requiresLicenseAcceptance": true,
+      "summary": "Capable assistant for writing and summarizing.",
+      "contextLength": 131072,
+      "generalPurpose": true
+    },
+    {
+      "id": "mlx-community/Hermes-3-Llama-3.2-3B-4bit",
+      "name": "Hermes 3 3B",
+      "publisher": "Nous Research",
+      "parameters": "3B",
+      "quantization": "4-bit",
+      "sizeBytes": 1824803244,
+      "capabilities": [
+        "text"
+      ],
+      "license": "llama3.2",
+      "requiresLicenseAcceptance": true,
+      "summary": "Steerable Llama fine-tune that follows your system prompt closely.",
+      "contextLength": 131072
+    },
+    {
+      "id": "mlx-community/granite-4.1-3b-4bit",
+      "name": "Granite 4.1 3B",
+      "publisher": "IBM",
+      "parameters": "3B",
+      "quantization": "4-bit",
+      "sizeBytes": 2134388914,
+      "capabilities": [
+        "text"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Reliable for summaries, rewriting and following instructions.",
+      "contextLength": 131072,
+      "generalPurpose": true
+    },
+    {
+      "id": "mlx-community/Phi-4-mini-instruct-4bit",
+      "name": "Phi-4 mini",
+      "publisher": "Microsoft",
+      "parameters": "3.8B",
+      "quantization": "4-bit",
+      "sizeBytes": 2158100796,
+      "capabilities": [
+        "text",
+        "reasoning"
+      ],
+      "license": "mit",
+      "requiresLicenseAcceptance": false,
+      "summary": "Strong at math and logic for a small model.",
+      "contextLength": 131072
+    },
+    {
+      "id": "mlx-community/Phi-4-mini-reasoning-4bit",
+      "name": "Phi-4 mini reasoning",
+      "publisher": "Microsoft",
+      "parameters": "3.8B",
+      "quantization": "4-bit",
+      "sizeBytes": 2179993954,
+      "capabilities": [
+        "text",
+        "reasoning"
+      ],
+      "license": "mit",
+      "requiresLicenseAcceptance": false,
+      "summary": "Tuned for math and logic, showing its working.",
+      "contextLength": 131072
+    },
+    {
+      "id": "mlx-community/Qwen3-4B-4bit",
+      "name": "Qwen3 4B",
+      "publisher": "Qwen",
+      "parameters": "4B",
+      "quantization": "4-bit",
+      "sizeBytes": 2263022529,
+      "capabilities": [
+        "text",
+        "reasoning"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Highest quality text model for 8 GB iPhones.",
+      "contextLength": 32768,
+      "generalPurpose": true
+    },
+    {
+      "id": "mlx-community/Ministral-3-3B-Instruct-2512-4bit",
+      "name": "Ministral 3 3B",
+      "publisher": "Mistral AI",
+      "parameters": "3B",
+      "quantization": "4-bit",
+      "sizeBytes": 2779150244,
+      "capabilities": [
+        "text",
+        "vision"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Mistral's compact model. Concise answers and reads images.",
+      "contextLength": 262144
+    },
+    {
+      "id": "mlx-community/gemma-3-4b-it-qat-4bit",
+      "name": "Gemma 3 4B",
+      "publisher": "Google",
+      "parameters": "4B",
+      "quantization": "4-bit QAT",
+      "sizeBytes": 2995351814,
+      "capabilities": [
+        "text",
+        "vision"
+      ],
+      "license": "gemma",
+      "requiresLicenseAcceptance": true,
+      "summary": "Multilingual and multimodal. Reads images too.",
+      "contextLength": 131072
+    },
+    {
+      "id": "mlx-community/Qwen3.5-4B-4bit",
+      "name": "Qwen3.5 4B",
+      "publisher": "Qwen",
+      "parameters": "4B",
+      "quantization": "4-bit",
+      "sizeBytes": 3061129077,
+      "capabilities": [
+        "text",
+        "vision",
+        "reasoning"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Excellent writing, reasoning and image understanding for 8 GB iPhones.",
+      "contextLength": 262144
+    },
+    {
+      "id": "mlx-community/Qwen3-VL-4B-Instruct-4bit",
+      "name": "Qwen3-VL 4B",
+      "publisher": "Qwen",
+      "parameters": "4B",
+      "quantization": "4-bit",
+      "sizeBytes": 3093767283,
+      "capabilities": [
+        "text",
+        "vision"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Best image understanding that fits on a phone.",
+      "contextLength": 262144
+    },
+    {
+      "id": "mlx-community/gemma-4-e2b-it-4bit",
+      "name": "Gemma 4 E2B",
+      "publisher": "Google",
+      "parameters": "5B (2B active)",
+      "quantization": "4-bit",
+      "sizeBytes": 3583086498,
+      "capabilities": [
+        "text",
+        "vision"
+      ],
+      "license": "gemma",
+      "requiresLicenseAcceptance": true,
+      "summary": "Google's latest efficient model. Multilingual and reads images.",
+      "contextLength": 131072
+    },
+    {
+      "id": "mlx-community/Qwen2.5-Coder-7B-Instruct-4bit",
+      "name": "Qwen2.5 Coder 7B",
+      "publisher": "Qwen",
+      "parameters": "7B",
+      "quantization": "4-bit",
+      "sizeBytes": 4295887638,
+      "capabilities": [
+        "text"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "A capable coding assistant for 12 GB iPhones.",
+      "contextLength": 32768
+    },
+    {
+      "id": "mlx-community/Meta-Llama-3.1-8B-Instruct-4bit",
+      "name": "Llama 3.1 8B",
+      "publisher": "Meta",
+      "parameters": "8B",
+      "quantization": "4-bit",
+      "sizeBytes": 4526682492,
+      "capabilities": [
+        "text"
+      ],
+      "license": "llama3.1",
+      "requiresLicenseAcceptance": true,
+      "summary": "Meta's popular all-rounder. Needs a 12 GB iPhone.",
+      "contextLength": 131072,
+      "generalPurpose": true
+    },
+    {
+      "id": "mlx-community/DeepSeek-R1-0528-Qwen3-8B-4bit",
+      "name": "DeepSeek R1 8B",
+      "publisher": "DeepSeek",
+      "parameters": "8B",
+      "quantization": "4-bit",
+      "sizeBytes": 4619336031,
+      "capabilities": [
+        "text",
+        "reasoning"
+      ],
+      "license": "mit",
+      "requiresLicenseAcceptance": false,
+      "summary": "Strong step-by-step reasoning. Slower, but very thorough.",
+      "contextLength": 131072
+    },
+    {
+      "id": "mlx-community/Qwen3-8B-4bit",
+      "name": "Qwen3 8B",
+      "publisher": "Qwen",
+      "parameters": "8B",
+      "quantization": "4-bit",
+      "sizeBytes": 4623782544,
+      "capabilities": [
+        "text",
+        "reasoning"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Deep knowledge and strong reasoning. Needs a 12 GB iPhone.",
+      "contextLength": 40960,
+      "generalPurpose": true
+    },
+    {
+      "id": "mlx-community/LFM2.5-8B-A1B-MLX-4bit",
+      "name": "LFM2.5 8B-A1B",
+      "publisher": "Liquid AI",
+      "parameters": "8B (1B active)",
+      "quantization": "4-bit",
+      "sizeBytes": 4782225731,
+      "capabilities": [
+        "text"
+      ],
+      "license": "lfm1.0",
+      "requiresLicenseAcceptance": true,
+      "summary": "Big-model knowledge at small-model speed. Needs a 12 GB iPhone.",
+      "contextLength": 128000
+    },
+    {
+      "id": "mlx-community/gemma-4-e4b-it-4bit",
+      "name": "Gemma 4 E4B",
+      "publisher": "Google",
+      "parameters": "8B (4B active)",
+      "quantization": "4-bit",
+      "sizeBytes": 5179239349,
+      "capabilities": [
+        "text",
+        "vision"
+      ],
+      "license": "gemma",
+      "requiresLicenseAcceptance": true,
+      "summary": "Stronger Gemma 4 with great writing in many languages.",
+      "contextLength": 131072
+    },
+    {
+      "id": "mlx-community/Ministral-3-8B-Instruct-2512-4bit",
+      "name": "Ministral 3 8B",
+      "publisher": "Mistral AI",
+      "parameters": "8B",
+      "quantization": "4-bit",
+      "sizeBytes": 5630652158,
+      "capabilities": [
+        "text",
+        "vision"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Polished writing and image understanding. Needs a 12 GB iPhone.",
+      "contextLength": 262144
+    },
+    {
+      "id": "mlx-community/Qwen3-VL-8B-Instruct-4bit",
+      "name": "Qwen3-VL 8B",
+      "publisher": "Qwen",
+      "parameters": "8B",
+      "quantization": "4-bit",
+      "sizeBytes": 5776630909,
+      "capabilities": [
+        "text",
+        "vision"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "Top image and document understanding. Needs a 12 GB iPhone.",
+      "contextLength": 262144
+    },
+    {
+      "id": "mlx-community/Qwen3.5-9B-4bit",
+      "name": "Qwen3.5 9B",
+      "publisher": "Qwen",
+      "parameters": "9B",
+      "quantization": "4-bit",
+      "sizeBytes": 5977071067,
+      "capabilities": [
+        "text",
+        "vision",
+        "reasoning"
+      ],
+      "license": "apache-2.0",
+      "requiresLicenseAcceptance": false,
+      "summary": "The most capable model here. Needs a 12 GB iPhone or iPad.",
+      "contextLength": 262144
+    }
+  ],
+  "embedders": [
+    {
+      "id": "mlx-community/bge-small-en-v1.5-bf16",
+      "name": "BGE Small (English)",
+      "publisher": "BAAI",
+      "parameters": "33M",
+      "quantization": "bf16",
+      "sizeBytes": 66742096,
+      "capabilities": [
+        "embedding"
+      ],
+      "license": "mit",
+      "requiresLicenseAcceptance": false,
+      "summary": "Used to search your documents. Downloaded once when you import your first file.",
+      "contextLength": 512
+    }
+  ]
+}

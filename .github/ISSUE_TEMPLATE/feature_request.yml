@@ -1,0 +1,31 @@
+name: ✨ Feature request
+description: Suggest an idea for Pocketfire.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Tell us the situation. "I'm trying to… but…"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: This works fully on-device and doesn't need sending user data to a server.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to build it?
+      options:
+        - Yes, I'd like to open a PR
+        - Maybe, with some guidance
+        - No, just suggesting
