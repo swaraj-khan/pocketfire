@@ -1,0 +1,80 @@
+# XcodeGen spec. Regenerate the project with `xcodegen generate` after adding or removing files.
+name: Hearth
+
+options:
+  bundleIdPrefix: com.hearthapp
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+
+packages:
+  HearthKit:
+    path: Packages/HearthKit
+  # On-device inference (Apple's MLX) and the tokenizer library it uses.
+  MLXSwiftLM:
+    url: https://github.com/ml-explore/mlx-swift-lm
+    minorVersion: 3.32.3
+  SwiftTransformers:
+    url: https://github.com/huggingface/swift-transformers
+    from: 1.3.0
+
+targets:
+  Hearth:
+    type: application
+    platform: iOS
+    sources:
+      - path: Hearth
+    entitlements:
+      path: Hearth/Hearth.entitlements
+      properties:
+        # Lets the app use more memory, so larger models can load. MLX apps need this.
+        com.apple.developer.kernel.increased-memory-limit: true
+    dependencies:
+      - package: HearthKit
+        product: DesignSystem
+      - package: HearthKit
+        product: ModelHub
+      - package: MLXSwiftLM
+        product: MLXLLM
+      - package: MLXSwiftLM
+        product: MLXVLM
+      - package: MLXSwiftLM
+        product: MLXLMCommon
+      - package: SwiftTransformers
+        product: Tokenizers
+    settings:
+      base:
+        # Your Apple developer team. TPPLUVYNUN is the free Personal Team; switch to the paid
+        # team's ID once you join the Apple Developer Program (required for App Store release).
+        DEVELOPMENT_TEAM: TPPLUVYNUN
+        # Must be unique across all Apple developers.
+        PRODUCT_BUNDLE_IDENTIFIER: com.swarajkhan.hearth
+        PRODUCT_NAME: Hearth
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_PREVIEWS: YES
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_CFBundleDisplayName: Hearth
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        # Only HTTPS (exempt) encryption, so App Store Connect skips the export-compliance questions.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_NSCameraUsageDescription: "Hearth uses the camera to snap photos you attach to a chat. Photos are read on this iPhone and never uploaded."
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-
+          UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
+          UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
