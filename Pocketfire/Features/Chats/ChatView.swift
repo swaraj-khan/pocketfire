@@ -383,7 +383,7 @@ struct ChatView: View {
                     .contentShape(.rect)
             }
             .accessibilityLabel("Previous version")
-            .disabled(current == 0 || isGenerating)
+            .disabled(current == 0 || isGenerating || editingMessageID != nil)
             Text("\(current + 1) / \(total)")
                 .font(.pocketfireStat)
                 .foregroundStyle(Palette.textSecondary)
@@ -395,7 +395,7 @@ struct ChatView: View {
                     .contentShape(.rect)
             }
             .accessibilityLabel("Next version")
-            .disabled(current >= total - 1 || isGenerating)
+            .disabled(current >= total - 1 || isGenerating || editingMessageID != nil)
         }
         .font(.footnote.weight(.semibold))
         .buttonStyle(.borderless)

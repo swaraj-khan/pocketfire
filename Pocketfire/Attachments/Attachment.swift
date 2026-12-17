@@ -88,6 +88,16 @@ enum AttachmentStore {
             try? FileManager.default.removeItem(at: url)
         }
     }
+
+    /// Deletes every saved photo whose attachment id isn't in `ids`.
+    static func deleteImages(keeping ids: Set<UUID>) {
+        let fileManager = FileManager.default
+        guard let files = try? fileManager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return }
+        for url in files where url.pathExtension == "jpg" {
+            guard let id = UUID(uuidString: url.deletingPathExtension().lastPathComponent), !ids.contains(id) else { continue }
+            try? fileManager.removeItem(at: url)
+        }
+    }
 }
 
 extension ChatMessage {

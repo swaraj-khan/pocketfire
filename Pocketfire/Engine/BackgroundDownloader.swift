@@ -23,19 +23,24 @@ final class BackgroundDownloader: NSObject, @unchecked Sendable {
     /// Set by the app delegate when iOS wakes Pocketfire to finish background downloads.
     private var systemCompletionHandler: (@Sendable () -> Void)?
 
-    private lazy var session: URLSession = {
+    /// Created once in `init` (not lazily): the async methods run off the main thread, and a lazy property
+    /// raced from two threads could create two sessions with the same background identifier.
+    private var session: URLSession!
+
+    override init() {
+        super.init()
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
         configuration.isDiscretionary = false
         configuration.sessionSendsLaunchEvents = true
         let queue = OperationQueue()
         queue.maxConcurrentOperationCount = 1
-        return URLSession(configuration: configuration, delegate: self, delegateQueue: queue)
-    }()
+        session = URLSession(configuration: configuration, delegate: self, delegateQueue: queue)
+    }
 
     /// Hands over the completion handler from `application(_:handleEventsForBackgroundURLSession:…)`.
     func handleBackgroundEvents(completionHandler: @escaping @Sendable () -> Void) {
+        // The session already exists (created with `shared`), so its pending events are delivered to it.
         lock.withLock { systemCompletionHandler = completionHandler }
-        _ = session // Reconnects to the session so its pending events are delivered.
     }
 
     /// Relative paths (see `relativePath(for:)`) of files that are still downloading in the background.
@@ -87,6 +92,21 @@ final class BackgroundDownloader: NSObject, @unchecked Sendable {
             // Keep what arrived so the next attempt picks up from here.
             (task as? URLSessionDownloadTask)?.cancel { data in
                 if let data { try? data.write(to: resumeDataURL) }
+            }
+        }
+    }
+
+    /// Stops every transfer, including ones that kept running while Pocketfire was closed, and keeps
+    /// resume data next to each staging file. Used when offline mode is turned on.
+    func stopAll() async {
+        for task in await session.allTasks {
+            guard let download = task as? URLSessionDownloadTask, let description = task.taskDescription else {
+                task.cancel()
+                continue
+            }
+            let resumeURL = ModelStore.resumeDataURL(forStaging: Self.absoluteURL(forRelativePath: description))
+            download.cancel { data in
+                if let data { try? data.write(to: resumeURL) }
             }
         }
     }

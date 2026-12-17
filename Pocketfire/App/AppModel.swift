@@ -138,12 +138,20 @@ final class AppModel {
         removeStubReplies()
         Preferences.migrateSystemPrompt(in: conversations)
         documents = state.documents ?? []
+        // Photos from temporary chats (or chats deleted while the app was being closed) were never saved
+        // with any chat; remove them now so they don't stay on disk.
+        AttachmentStore.deleteImages(keeping: photoIDsInUse)
     }
 
     /// Picks up downloads that kept running in the background after Pocketfire was closed.
     private func resumeBackgroundDownloads() {
         Task { [weak self] in
             guard let self else { return }
+            // Offline mode: stop transfers that kept going while the app was closed instead of resuming them.
+            if NetworkPolicy.isOffline() {
+                await self.modelStore.stopBackgroundDownloads()
+                return
+            }
             let folders = await self.modelStore.modelsDownloadingInBackground()
             for model in self.catalog.models where folders.contains(ModelFiles.folderName(for: model.id)) {
                 self.download(model)
@@ -312,6 +320,18 @@ final class AppModel {
         installStates[model.id] = .notInstalled
     }
 
+    /// Pauses every download, including background transfers started before this launch. Called when
+    /// offline mode is turned on, so no connection keeps running.
+    func stopAllDownloads() {
+        for (id, task) in downloadTasks {
+            task.cancel()
+            installStates[id] = .notInstalled
+        }
+        downloadTasks.removeAll()
+        guard persistsState else { return }
+        Task { await modelStore.stopBackgroundDownloads() }
+    }
+
     /// True when a stopped download of this model can be resumed.
     func hasPartialDownload(_ model: CatalogModel) -> Bool {
         persistsState && state(for: model) == .notInstalled && modelStore.hasPartialDownload(model.id)
@@ -377,7 +397,7 @@ final class AppModel {
 
     func deleteConversation(_ conversation: Conversation) {
         conversations.removeAll { $0.id == conversation.id }
-        deletePhotosNoLongerUsed(conversation.messages.flatMap(\.attachments))
+        deletePhotosNoLongerUsed(conversation.messages.flatMap(\.attachmentsIncludingVersions))
     }
 
     func deleteDocuments(atOffsets offsets: IndexSet) {
@@ -388,9 +408,14 @@ final class AppModel {
 
     /// Removes saved photos, except ones still shown in a chat or the Library.
     private func deletePhotosNoLongerUsed(_ candidates: [Attachment]) {
-        let inUse = Set(documents.map(\.id))
-            .union(conversations.flatMap { $0.messages.flatMap { $0.attachments.map(\.id) } })
+        let inUse = photoIDsInUse
         AttachmentStore.delete(candidates.filter { !inUse.contains($0.id) })
+    }
+
+    /// Attachments still referenced by the Library or any chat, including hidden branches of edited messages.
+    private var photoIDsInUse: Set<UUID> {
+        Set(documents.map(\.id))
+            .union(conversations.flatMap { $0.messages.flatMap { $0.attachmentsIncludingVersions.map(\.id) } })
     }
 
     /// Switches to the Chats tab and asks it to open a new chat, optionally with a prefilled prompt.

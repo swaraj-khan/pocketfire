@@ -179,6 +179,10 @@ struct SettingsView: View {
             .background(Palette.background)
             .navigationTitle("Settings")
             .onAppear { appModel.refreshDiskSpace() }
+            // Offline mode blocks every connection, so downloads already running stop too.
+            .onChange(of: offlineMode) { _, isOffline in
+                if isOffline { appModel.stopAllDownloads() }
+            }
             .confirmationDialog(
                 "Delete all chats?",
                 isPresented: $confirmDeleteChats,

@@ -71,6 +71,11 @@ final class ModelStore {
         return folders
     }
 
+    /// Stops every model download, including background ones the app isn't tracking. See `NetworkPolicy`.
+    func stopBackgroundDownloads() async {
+        await downloader.stopAll()
+    }
+
     /// Where the bytes received so far are kept when a file download stops.
     nonisolated static func resumeDataURL(forStaging staging: URL) -> URL {
         staging.deletingPathExtension().appendingPathExtension("resume")
@@ -126,6 +131,12 @@ final class ModelStore {
             try fileManager.moveItem(at: staging, to: destination)
             finishedBytes += file.size
             progress(Double(finishedBytes) / Double(totalBytes))
+        }
+
+        // Resume data written late by a paused attempt isn't part of the model.
+        let leftovers = (try? fileManager.contentsOfDirectory(at: partial, includingPropertiesForKeys: nil)) ?? []
+        for url in leftovers where url.pathExtension == "resume" || url.pathExtension == "download" {
+            try? fileManager.removeItem(at: url)
         }
 
         let destination = folder(for: modelID)

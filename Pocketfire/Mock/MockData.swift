@@ -208,6 +208,11 @@ struct ChatMessage: Identifiable, Hashable, Sendable, Codable {
     /// Number of versions of this message, or 1 if it was never edited.
     var versionCount: Int { versions?.count ?? 1 }
 
+    /// Attachments on this message and on every hidden version kept under it.
+    var attachmentsIncludingVersions: [Attachment] {
+        attachments + (versions ?? []).flatMap { $0.flatMap(\.attachmentsIncludingVersions) }
+    }
+
     init(
         id: UUID = UUID(), role: Role, text: String, attachments: [Attachment] = [],
         tokensPerSecond: Double? = nil, timeToFirstToken: Double? = nil

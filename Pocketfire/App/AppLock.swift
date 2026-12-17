@@ -18,11 +18,16 @@ final class AppLock {
     private(set) var unlockedChatIDs: Set<UUID> = []
     /// Guards against stacking a second Face ID prompt on top of a running one.
     private var isAuthenticating = false
+    /// Set when the lock re-arms, so the prompt appears once on its own. After a cancelled prompt the
+    /// user taps Unlock, instead of being asked again every time the prompt hands the app back.
+    private var autoPromptPending: Bool
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        isLocked = defaults.bool(forKey: Self.enabledKey)
+        let enabled = defaults.bool(forKey: Self.enabledKey)
+        isLocked = enabled
+        autoPromptPending = enabled
     }
 
     var isEnabled: Bool { defaults.bool(forKey: Self.enabledKey) }
@@ -47,7 +52,17 @@ final class AppLock {
     /// Call when the app moves to the background: re-arms the app lock and forgets opened chats.
     func appDidEnterBackground() {
         unlockedChatIDs.removeAll()
-        if isEnabled { isLocked = true }
+        if isEnabled {
+            isLocked = true
+            autoPromptPending = true
+        }
+    }
+
+    /// Asks once, automatically, after the lock re-arms. Later attempts come from the Unlock button.
+    func unlockAppAutomatically() async {
+        guard isLocked, autoPromptPending else { return }
+        autoPromptPending = false
+        await unlockApp()
     }
 
     /// Shows the system prompt and unlocks the app on success.
@@ -62,6 +77,7 @@ final class AppLock {
     @discardableResult
     func setEnabled(_ enabled: Bool) async -> Bool {
         guard enabled != isEnabled else { return true }
+        guard !enabled || isAvailable else { return false }
         let reason = enabled ? "Turn on the Pocketfire lock" : "Turn off the Pocketfire lock"
         guard await authenticate(reason: reason) else { return false }
         defaults.set(enabled, forKey: Self.enabledKey)
@@ -90,6 +106,9 @@ final class AppLock {
 
     /// Runs Face ID / Touch ID with the passcode as fallback.
     func authenticate(reason: String) async -> Bool {
+        // With no passcode left on the device nothing can be verified, and refusing would lock the owner
+        // out of the app and their locked chats for good (Settings, where the lock is turned off, is behind it).
+        guard isAvailable else { return true }
         guard !isAuthenticating else { return false }
         isAuthenticating = true
         defer { isAuthenticating = false }

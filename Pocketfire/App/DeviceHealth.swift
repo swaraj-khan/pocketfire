@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import os
 import UIKit
 
 /// Watches the device conditions that affect on-device generation: heat, battery and memory.
@@ -95,7 +94,7 @@ final class DeviceHealth {
         }
     }
 
-    /// The most context a reply may use right now. Lower under memory pressure or very little free memory.
+    /// The most context a reply may use right now. Lower while iOS reports memory pressure.
     func contextCap(normal: Int) -> Int {
         var cap = normal
         switch memoryPressure {
@@ -103,11 +102,8 @@ final class DeviceHealth {
         case .warning: cap = min(cap, 4_096)
         case .critical: cap = min(cap, 2_048)
         }
-        // Less than ~600 MB left for the app: keep the KV cache small too.
-        let available = os_proc_available_memory()
-        if available > 0, available < 600 * 1024 * 1024 {
-            cap = min(cap, 2_048)
-        }
+        // Only real pressure events count: free memory alone isn't a signal, because a loaded model's
+        // weights already use most of it on purpose.
         return cap
     }
 

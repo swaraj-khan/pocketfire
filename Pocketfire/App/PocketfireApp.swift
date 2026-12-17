@@ -102,7 +102,7 @@ private struct LockCoordinator: ViewModifier {
             }
             // Ask right away when the app comes back, instead of making people tap first.
             .task(id: scenePhase) {
-                if scenePhase == .active, appModel.lock.isLocked { await appModel.lock.unlockApp() }
+                if scenePhase == .active { await appModel.lock.unlockAppAutomatically() }
             }
     }
 }
