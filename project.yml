@@ -78,3 +78,5 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-
           UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
           UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+    # A shared scheme, so command-line builds (CI, TestFlight uploads) can find it.
+    scheme: {}
