@@ -7,7 +7,10 @@ struct ModelDetailView: View {
     @AppStorage("hapticsEnabled") private var hapticsEnabled = true
     let model: CatalogModel
 
+    @Environment(\.openURL) private var openURL
     @State private var confirmDelete = false
+    /// Set once the user taps through to the license terms; gates the accept toggle.
+    @State private var hasOpenedLicense = false
 
     private var state: ModelInstallState { appModel.state(for: model) }
     private var fit: ModelFit { appModel.fit(for: model) }
@@ -145,15 +148,29 @@ struct ModelDetailView: View {
 
     private var licenseCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("This model's license has terms you must accept before downloading.")
+            Text("This model's license has terms you must read and accept before downloading.")
                 .font(.subheadline)
                 .foregroundStyle(Palette.textSecondary)
+            Button {
+                openURL(model.huggingFaceURL)
+                hasOpenedLicense = true
+            } label: {
+                Label("Read the \(model.license) license", systemImage: "doc.text")
+                    .font(.subheadline.weight(.semibold))
+            }
             Toggle(isOn: licenseBinding) {
                 Text("I accept the \(model.license) license")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.textPrimary)
             }
             .tint(Palette.ember)
+            // Accepting requires opening the terms first (unless already accepted earlier).
+            .disabled(!hasOpenedLicense && !appModel.acceptedLicenses.contains(model.id))
+            if !hasOpenedLicense && !appModel.acceptedLicenses.contains(model.id) {
+                Text("Open the license to enable this.")
+                    .font(.caption)
+                    .foregroundStyle(Palette.textSecondary)
+            }
         }
         .pocketfireCard()
     }

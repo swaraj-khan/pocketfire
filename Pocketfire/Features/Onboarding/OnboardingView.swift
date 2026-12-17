@@ -286,28 +286,38 @@ private struct OptionRow: View {
 /// Shown only when the chosen model's license must be accepted before download.
 private struct LicenseRow: View {
     @Environment(AppModel.self) private var appModel
+    @Environment(\.openURL) private var openURL
     let model: CatalogModel
+    /// Set once the user taps through to the license terms; gates the accept toggle.
+    @State private var hasOpenedLicense = false
+
+    private var canToggle: Bool { hasOpenedLicense || appModel.acceptedLicenses.contains(model.id) }
 
     var body: some View {
-        Toggle(isOn: Binding(
-            get: { appModel.acceptedLicenses.contains(model.id) },
-            set: { accepted in
-                if accepted {
-                    appModel.acceptedLicenses.insert(model.id)
-                } else {
-                    appModel.acceptedLicenses.remove(model.id)
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(isOn: Binding(
+                get: { appModel.acceptedLicenses.contains(model.id) },
+                set: { accepted in
+                    if accepted {
+                        appModel.acceptedLicenses.insert(model.id)
+                    } else {
+                        appModel.acceptedLicenses.remove(model.id)
+                    }
                 }
-            }
-        )) {
-            VStack(alignment: .leading, spacing: 2) {
+            )) {
                 Text("Accept the \(model.license) license")
                     .font(.subheadline)
                     .foregroundStyle(Palette.textPrimary)
-                Link("Read license", destination: model.huggingFaceURL)
-                    .font(.caption)
             }
+            .tint(Palette.ember)
+            .disabled(!canToggle)
+            // Kept outside the toggle so it stays tappable while the toggle is disabled.
+            Button(canToggle ? "Read license" : "Read license to continue") {
+                openURL(model.huggingFaceURL)
+                hasOpenedLicense = true
+            }
+            .font(.caption)
         }
-        .tint(Palette.ember)
         .padding(.horizontal, 4)
     }
 }

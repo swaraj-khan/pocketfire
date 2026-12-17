@@ -300,7 +300,7 @@ private struct LicensesView: View {
     var body: some View {
         List {
             Section("Pocketfire") {
-                LabeledContent("App", value: "MIT License")
+                LabeledContent("App", value: "AGPL-3.0")
             }
             Section("Models") {
                 ForEach(appModel.catalog.models + appModel.catalog.embedders) { model in
