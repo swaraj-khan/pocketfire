@@ -148,7 +148,7 @@ enum AttachmentReader {
         return Attachment(id: id, kind: .image, name: name, text: String(text.prefix(maxCharacters)))
     }
 
-    private static func recognizeText(in image: CGImage) async throws -> String {
+    static func recognizeText(in image: CGImage) async throws -> String {
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true

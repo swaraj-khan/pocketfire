@@ -39,6 +39,8 @@ targets:
       properties:
         # Lets the app use more memory, so larger models can load. MLX apps need this.
         com.apple.developer.kernel.increased-memory-limit: true
+        # Lets "Translate screen" run the model on the GPU while another app is in front (iOS 27).
+        com.apple.developer.background-tasks.continued-processing.gpu: true
     dependencies:
       - package: PocketfireKit
         product: DesignSystem

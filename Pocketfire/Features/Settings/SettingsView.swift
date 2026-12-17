@@ -71,6 +71,11 @@ struct SettingsView: View {
                         Text("Benchmark")
                     }
                     NavigationLink {
+                        TranslateSetupView()
+                    } label: {
+                        Text("Translate any screen")
+                    }
+                    NavigationLink {
                         PersonasView()
                     } label: {
                         LabeledContent("Personas", value: "\(appModel.allPersonas.count)")

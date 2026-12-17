@@ -71,3 +71,5 @@ Testers install the **TestFlight** app from the App Store and open your invite o
   or change the `build=` line in the workflow to add an offset.
 - **"Invalid Bundle … increased-memory-limit"**: open the identifier in Certificates, IDs & Profiles and enable
   **Increased Memory Limit**. Xcode normally does this automatically.
+- **"… continued-processing.gpu" / Background GPU Access**: Translate Screen asks for background GPU time.
+  Enable **Background GPU Access** on the identifier the same way. Xcode normally does this automatically too.

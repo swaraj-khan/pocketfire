@@ -205,12 +205,12 @@ pocketfire/
 - [x] 🌡 Thermal indicator, cool-down suggestions and battery warnings for long replies
 - [x] 🧠 Shorter context automatically when memory runs low
 - [x] ⏱ Benchmark mode: one prompt across your models, tokens/sec recorded
+- [x] 🌍 **Translate anything on screen** (iOS 27): Action Button, Back Tap or Control Center → a popup over any app, with "Ask about this" (Settings ▸ Translate any screen)
 - [x] 🚀 TestFlight uploads from GitHub Actions ([RELEASING.md](RELEASING.md))
 
 **Next**
 
 - [ ] 🧷 Grammar-constrained JSON decoding (guaranteed-valid output)
-- [ ] 🌍 **Translate anything on screen**: Action Button, Back Tap or Control Center → a popup over any app, with "Ask about this"
 - [ ] 💭 Thinking view: watch reasoning models think, collapsible
 - [ ] 📤 Share extension: send text or a PDF to Pocketfire from any app
 - [ ] 🧩 Widgets & Control Center quick ask
