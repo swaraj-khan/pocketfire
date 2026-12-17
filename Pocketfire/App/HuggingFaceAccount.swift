@@ -35,6 +35,7 @@ final class HuggingFaceAccount {
 
     /// Verifies the token with Hugging Face, then saves it. Throws without saving if it's rejected.
     func connect(token rawToken: String) async throws {
+        try NetworkPolicy.ensureAllowed()
         let token = rawToken.trimmingCharacters(in: .whitespacesAndNewlines)
         let user = try await client.whoAmI(token: token)
         try keychain?.set(token, for: Self.tokenKey)

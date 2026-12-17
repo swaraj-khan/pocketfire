@@ -50,6 +50,7 @@ final class ModelStore {
         allowCellular: Bool,
         progress: @escaping @MainActor (Double) -> Void
     ) async throws {
+        try NetworkPolicy.ensureAllowed()
         let fileManager = FileManager.default
         let files = ModelFiles.required(from: try await client.listFiles(repo: modelID, token: token))
         guard files.contains(where: { $0.path.hasSuffix(".safetensors") }) else { throw StoreError.noWeights }

@@ -23,6 +23,10 @@ final class Conversation: Identifiable {
     var pendingDraft: String?
     /// Attachments to place in the composer when the chat opens (from the Library). Not saved.
     var pendingAttachments: [Attachment] = []
+    /// Needs Face ID to open, and its preview is hidden in the chats list.
+    var isLocked: Bool
+    /// A temporary chat: never written to disk, and deleted as soon as the user leaves it.
+    let isEphemeral: Bool
 
     static let defaultTemperature = 0.7
     static let defaultMaxTokens = 1024
@@ -31,7 +35,7 @@ final class Conversation: Identifiable {
         id: UUID = UUID(), title: String = "New chat", modelID: String? = nil,
         messages: [ChatMessage] = [], pinned: Bool = false, updatedAt: Date = .now,
         systemPrompt: String? = nil, temperature: Double = Conversation.defaultTemperature,
-        maxTokens: Int = Conversation.defaultMaxTokens
+        maxTokens: Int = Conversation.defaultMaxTokens, isLocked: Bool = false, isEphemeral: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -42,6 +46,8 @@ final class Conversation: Identifiable {
         self.systemPrompt = systemPrompt
         self.temperature = temperature
         self.maxTokens = maxTokens
+        self.isLocked = isLocked
+        self.isEphemeral = isEphemeral
     }
 
     /// One-line summary for the chats list: the latest message text.

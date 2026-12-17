@@ -8,11 +8,13 @@
 
 /* Begin PBXBuildFile section */
 		076FA861901726D2491B1534 /* AttachmentViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = B79E3F70643BE999A5299B11 /* AttachmentViews.swift */; };
+		08D47D0655E6CC396A9E0500 /* NetworkPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86269776C9D904D083954727 /* NetworkPolicy.swift */; };
 		0BA0DBB94EF6466DBFCEAE33 /* PocketfireApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60BF2D3424C32A3746EC359C /* PocketfireApp.swift */; };
 		1015EF40D3B9D2FE06D56045 /* ChatsListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A25D3351A01121D3160D1A1 /* ChatsListView.swift */; };
 		1914B1D23255392F1E1B8243 /* ReplyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D9A85D0E2B126E0C39F68BD /* ReplyEngine.swift */; };
 		201DB96D8A732CB5E1DCB3BD /* TokenizerBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0031043C097CFA094481B9 /* TokenizerBridge.swift */; };
 		2BDD3F2B87CF4E44722C76B9 /* MLXVLM in Frameworks */ = {isa = PBXBuildFile; productRef = 5D29E0B8E8BB20D1F21815B3 /* MLXVLM */; };
+		2DBADDDC854280F635C6516E /* AppLock.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5F58A97D5A6DAE21D280DB8 /* AppLock.swift */; };
 		390C1A356362E5478EE210C0 /* PrivacyPolicy.md in Resources */ = {isa = PBXBuildFile; fileRef = 3848008EAAFEF40B397AF1B5 /* PrivacyPolicy.md */; };
 		46CF57AE112F461873E3FFDE /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = FC0BE977149E661866202FCC /* MLXLLM */; };
 		5F9E39F1D6A08AF46ED3F606 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 6E65254C73F3FE464689D426 /* Tokenizers */; };
@@ -39,6 +41,7 @@
 		E5B1D8C5E7E3AC4F02447F29 /* DemoMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0283792992B992EC529966F6 /* DemoMode.swift */; };
 		F18B8657B1FB53803BC7BCAD /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9B47926D7A287416B8DC961 /* AppModel.swift */; };
 		F1A84831530AD488CCCAA434 /* Attachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6D3217EEC1FBCFABD22AE41 /* Attachment.swift */; };
+		F71650171023C033C4C393E6 /* AboutScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB17B2803456CBF3C926E6D /* AboutScreens.swift */; };
 		FF120430D601488697705617 /* ModelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6EF1A70566E80B8E42C3E43 /* ModelsView.swift */; };
 /* End PBXBuildFile section */
 
@@ -62,17 +65,20 @@
 		7A0031043C097CFA094481B9 /* TokenizerBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenizerBridge.swift; sourceTree = "<group>"; };
 		7EA29B449EBA09D974EEEEB4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		831B7B354E5C73B20A7FD305 /* HuggingFaceAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HuggingFaceAccount.swift; sourceTree = "<group>"; };
+		86269776C9D904D083954727 /* NetworkPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkPolicy.swift; sourceTree = "<group>"; };
 		8A25D3351A01121D3160D1A1 /* ChatsListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatsListView.swift; sourceTree = "<group>"; };
 		9E006E62251A582BA49C9E45 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		A5682FE4EC73BD3FBAC44013 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
 		B79E3F70643BE999A5299B11 /* AttachmentViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentViews.swift; sourceTree = "<group>"; };
 		BAF1996168FE99F8830D3534 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
+		C5F58A97D5A6DAE21D280DB8 /* AppLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLock.swift; sourceTree = "<group>"; };
 		C6D3217EEC1FBCFABD22AE41 /* Attachment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Attachment.swift; sourceTree = "<group>"; };
 		C8554E4DD8840F6D4842DF2B /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		C9762F1A788E61E0E3413CB9 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
 		CB549E71D6A1EFDE038EDE23 /* Pocketfire.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pocketfire.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E6EF1A70566E80B8E42C3E43 /* ModelsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelsView.swift; sourceTree = "<group>"; };
 		E9B47926D7A287416B8DC961 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		EAB17B2803456CBF3C926E6D /* AboutScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutScreens.swift; sourceTree = "<group>"; };
 		FA40DB3E289F612EBA0B61E0 /* AttachmentReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentReader.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -118,6 +124,7 @@
 		3FCE2920A1EBF38A2267944F /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				EAB17B2803456CBF3C926E6D /* AboutScreens.swift */,
 				2EDD1B42E42816BFCE5A642B /* HuggingFaceTokenView.swift */,
 				12AE8BD019DF13871A50D952 /* SettingsView.swift */,
 			);
@@ -149,9 +156,11 @@
 		5B0D819D09B10CB9893EC292 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				C5F58A97D5A6DAE21D280DB8 /* AppLock.swift */,
 				E9B47926D7A287416B8DC961 /* AppModel.swift */,
 				831B7B354E5C73B20A7FD305 /* HuggingFaceAccount.swift */,
 				C9762F1A788E61E0E3413CB9 /* Intents.swift */,
+				86269776C9D904D083954727 /* NetworkPolicy.swift */,
 				6155D5C62FFFF93E18074D71 /* Persistence.swift */,
 				60BF2D3424C32A3746EC359C /* PocketfireApp.swift */,
 				619FC869382023123EDD72B6 /* Preferences.swift */,
@@ -334,6 +343,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F71650171023C033C4C393E6 /* AboutScreens.swift in Sources */,
+				2DBADDDC854280F635C6516E /* AppLock.swift in Sources */,
 				F18B8657B1FB53803BC7BCAD /* AppModel.swift in Sources */,
 				F1A84831530AD488CCCAA434 /* Attachment.swift in Sources */,
 				9BC371EF800EA32BE46E8F54 /* AttachmentReader.swift in Sources */,
@@ -351,6 +362,7 @@
 				8E413CAD16499AF63D11F5F2 /* ModelDetailView.swift in Sources */,
 				8B0060390730B9C924740A0E /* ModelStore.swift in Sources */,
 				FF120430D601488697705617 /* ModelsView.swift in Sources */,
+				08D47D0655E6CC396A9E0500 /* NetworkPolicy.swift in Sources */,
 				D968014ED88A6F28FA826520 /* OnboardingView.swift in Sources */,
 				6CDBB52A43413960DFA0373C /* Persistence.swift in Sources */,
 				0BA0DBB94EF6466DBFCEAE33 /* PocketfireApp.swift in Sources */,
@@ -508,6 +520,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Pocketfire uses the camera to snap photos you attach to a chat. Photos are read on this iPhone and never uploaded.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Pocketfire uses Face ID to unlock the app and your locked chats. Your face data never leaves the Secure Enclave.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -539,6 +552,7 @@
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Pocketfire uses the camera to snap photos you attach to a chat. Photos are read on this iPhone and never uploaded.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Pocketfire uses Face ID to unlock the app and your locked chats. Your face data never leaves the Secure Enclave.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

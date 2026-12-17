@@ -48,6 +48,9 @@ struct ChatView: View {
             .animation(.smooth(duration: 0.3), value: conversation.messages.isEmpty)
             .background(Palette.background)
             .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .top) {
+                if conversation.isEphemeral { ephemeralBanner }
+            }
             .toolbar {
                 ToolbarItem(placement: .principal) { modelPill }
                 ToolbarItem(placement: .primaryAction) { chatMenu }
@@ -235,6 +238,9 @@ struct ChatView: View {
                             totalTokens: appModel.contextTokens(for: activeModel)
                         )
                     }
+                    AccuracyNotice()
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
                 }
                 .padding(.horizontal, Metrics.padding)
                 .padding(.vertical, 12)
@@ -259,7 +265,9 @@ struct ChatView: View {
                     Text("Ask anything")
                         .font(.title2.bold())
                         .foregroundStyle(Palette.textPrimary)
-                    Text("Replies are generated on this iPhone. Nothing leaves your device.")
+                    Text(conversation.isEphemeral
+                         ? "This chat isn't saved. It's deleted as soon as you leave it."
+                         : "Replies are generated on this iPhone. Nothing leaves your device.")
                         .font(.subheadline)
                         .foregroundStyle(Palette.textSecondary)
                         .multilineTextAlignment(.center)
@@ -277,6 +285,7 @@ struct ChatView: View {
                         .accessibilityHint("Fills the message box")
                     }
                 }
+                AccuracyNotice()
             }
             .padding(.horizontal, Metrics.padding)
         }
@@ -365,6 +374,15 @@ struct ChatView: View {
     private var chatMenu: some View {
         Menu {
             Button("Chat settings", systemImage: "slider.horizontal.3") { showChatSettings = true }
+            if !conversation.isEphemeral {
+                Button(
+                    conversation.isLocked ? "Remove lock" : "Lock with \(appModel.lock.methodName)",
+                    systemImage: conversation.isLocked ? "lock.open" : "lock"
+                ) {
+                    toggleLock()
+                }
+                .disabled(!appModel.lock.isAvailable)
+            }
             ShareLink(
                 item: conversation.markdownTranscript(modelName: activeModel?.name),
                 subject: Text(conversation.title),
@@ -376,6 +394,30 @@ struct ChatView: View {
         } label: {
             Label("Chat options", systemImage: "ellipsis.circle")
         }
+    }
+
+    /// Locking an open chat keeps it open for now; it asks for Face ID next time. Removing a lock asks first.
+    private func toggleLock() {
+        Task {
+            if conversation.isLocked {
+                guard await appModel.lock.authenticate(reason: "Remove the lock from this chat") else { return }
+                conversation.isLocked = false
+            } else {
+                conversation.isLocked = true
+                appModel.lock.keepOpen(chat: conversation.id)
+            }
+        }
+    }
+
+    private var ephemeralBanner: some View {
+        Label("Temporary chat · deleted when you leave", systemImage: "timer")
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(Palette.textSecondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(Palette.surfaceRaised, in: .capsule)
+            .padding(.top, 4)
+            .frame(maxWidth: .infinity)
     }
 
     private var modelPill: some View {
@@ -505,6 +547,16 @@ struct ChatView: View {
 private extension Duration {
     var seconds: Double {
         Double(components.seconds) + Double(components.attoseconds) / 1e18
+    }
+}
+
+/// Reminds people that on-device models get things wrong, especially small ones.
+private struct AccuracyNotice: View {
+    var body: some View {
+        Text("Pocketfire can make mistakes. Check important information.")
+            .font(.caption)
+            .foregroundStyle(Palette.textSecondary)
+            .multilineTextAlignment(.center)
     }
 }
 

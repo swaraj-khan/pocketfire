@@ -70,6 +70,7 @@ targets:
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         # Only HTTPS (exempt) encryption, so App Store Connect skips the export-compliance questions.
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Pocketfire uses Face ID to unlock the app and your locked chats. Your face data never leaves the Secure Enclave."
         INFOPLIST_KEY_NSCameraUsageDescription: "Pocketfire uses the camera to snap photos you attach to a chat. Photos are read on this iPhone and never uploaded."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES

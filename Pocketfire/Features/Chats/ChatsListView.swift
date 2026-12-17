@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ChatsListView: View {
     @Environment(AppModel.self) private var appModel
+    @Environment(\.scenePhase) private var scenePhase
     @State private var path: [Conversation.ID] = []
     @State private var searchText = ""
     @State private var renameTarget: Conversation?
@@ -22,7 +23,8 @@ struct ChatsListView: View {
             .filter { conversation in
                 query.isEmpty
                     || conversation.title.localizedStandardContains(query)
-                    || conversation.messages.contains { $0.text.localizedStandardContains(query) }
+                    // Locked chats are only found by title, so search can't reveal what's inside them.
+                    || (!conversation.isLocked && conversation.messages.contains { $0.text.localizedStandardContains(query) })
             }
             .sorted { $0.updatedAt > $1.updatedAt }
     }
@@ -65,12 +67,20 @@ struct ChatsListView: View {
                 .searchable(text: $searchText, prompt: "Search chats")
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("New chat", systemImage: "square.and.pencil") { startNewChat() }
+                        // Tap for a new chat; press and hold for a temporary one.
+                        Menu {
+                            Button("New chat", systemImage: "square.and.pencil") { startNewChat() }
+                            Button("New temporary chat", systemImage: "timer") { startNewChat(ephemeral: true) }
+                        } label: {
+                            Label("New chat", systemImage: "square.and.pencil")
+                        } primaryAction: {
+                            startNewChat()
+                        }
                     }
                 }
                 .navigationDestination(for: Conversation.ID.self) { id in
                     if let conversation = appModel.conversation(id: id) {
-                        ChatView(conversation: conversation)
+                        LockedChatGate(conversation: conversation)
                     } else {
                         ContentUnavailableView("Chat deleted", systemImage: "trash")
                     }
@@ -80,6 +90,18 @@ struct ChatsListView: View {
                     Button("Cancel", role: .cancel) {}
                     Button("Rename", action: commitRename)
                 }
+        }
+        .onChange(of: path) { old, new in
+            // A temporary chat is deleted as soon as the user navigates away from it.
+            for id in Set(old).subtracting(new) {
+                appModel.discardIfEphemeral(id)
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Close locked chats when leaving the app, so they ask for Face ID again.
+            if phase == .background {
+                path.removeAll { id in appModel.conversation(id: id)?.isLocked == true }
+            }
         }
         .onChange(of: appModel.newChatRequest, initial: true) { _, request in
             guard let request else { return }
@@ -117,10 +139,33 @@ struct ChatsListView: View {
         }
     }
 
-    private func row(_ conversation: Conversation) -> some View {
-        NavigationLink(value: conversation.id) {
-            ConversationRow(conversation: conversation)
+    @ViewBuilder
+    private func rowLink(_ conversation: Conversation) -> some View {
+        if conversation.isLocked {
+            // Locked chats ask for Face ID before they're pushed.
+            Button {
+                Task {
+                    if await appModel.lock.unlockChat(conversation.id) { path.append(conversation.id) }
+                }
+            } label: {
+                HStack {
+                    ConversationRow(conversation: conversation)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink(value: conversation.id) {
+                ConversationRow(conversation: conversation)
+            }
         }
+    }
+
+    private func row(_ conversation: Conversation) -> some View {
+        rowLink(conversation)
         .listRowBackground(Palette.surface)
         .swipeActions(edge: .leading) {
             Button(
@@ -147,14 +192,23 @@ struct ChatsListView: View {
             ) {
                 withAnimation { conversation.pinned.toggle() }
             }
-            ShareLink(
-                item: conversation.markdownTranscript(modelName: modelName(for: conversation)),
-                subject: Text(conversation.title),
-                preview: SharePreview(conversation.title)
+            Button(
+                conversation.isLocked ? "Unlock chat" : "Lock chat",
+                systemImage: conversation.isLocked ? "lock.open" : "lock"
             ) {
-                Label("Export as Markdown", systemImage: "square.and.arrow.up")
+                toggleLock(conversation)
             }
-            .disabled(conversation.messages.isEmpty)
+            .disabled(!appModel.lock.isAvailable)
+            if !conversation.isLocked {
+                ShareLink(
+                    item: conversation.markdownTranscript(modelName: modelName(for: conversation)),
+                    subject: Text(conversation.title),
+                    preview: SharePreview(conversation.title)
+                ) {
+                    Label("Export as Markdown", systemImage: "square.and.arrow.up")
+                }
+                .disabled(conversation.messages.isEmpty)
+            }
             Divider()
             Button("Delete", systemImage: "trash", role: .destructive) {
                 withAnimation { appModel.deleteConversation(conversation) }
@@ -178,8 +232,21 @@ struct ChatsListView: View {
         renameTarget = nil
     }
 
-    private func startNewChat(prompt: String? = nil, attachments: [Attachment] = []) {
-        let conversation = appModel.newConversation()
+    /// Locking needs no prompt; unlocking (removing the lock) asks for Face ID first.
+    private func toggleLock(_ conversation: Conversation) {
+        Task {
+            if conversation.isLocked {
+                guard await appModel.lock.authenticate(reason: "Remove the lock from this chat") else { return }
+                withAnimation { conversation.isLocked = false }
+            } else {
+                withAnimation { conversation.isLocked = true }
+                appModel.lock.relock(chat: conversation.id)
+            }
+        }
+    }
+
+    private func startNewChat(prompt: String? = nil, attachments: [Attachment] = [], ephemeral: Bool = false) {
+        let conversation = appModel.newConversation(ephemeral: ephemeral)
         conversation.pendingDraft = prompt
         conversation.pendingAttachments = attachments
         searchText = ""
@@ -199,6 +266,12 @@ private struct ConversationRow: View {
                         .foregroundStyle(Palette.ember)
                         .accessibilityLabel("Pinned")
                 }
+                if conversation.isLocked {
+                    Image(systemName: "lock.fill")
+                        .font(.caption)
+                        .foregroundStyle(Palette.textSecondary)
+                        .accessibilityLabel("Locked")
+                }
                 Text(conversation.title)
                     .font(.pocketfireHeadline)
                     .foregroundStyle(Palette.textPrimary)
@@ -208,13 +281,38 @@ private struct ConversationRow: View {
                     .font(.caption)
                     .foregroundStyle(Palette.textSecondary)
             }
-            Text(conversation.preview)
+            Text(conversation.isLocked ? "Locked with Face ID" : conversation.preview)
                 .font(.subheadline)
                 .foregroundStyle(Palette.textSecondary)
                 .lineLimit(2)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Shows a chat only if it isn't locked, or has been unlocked this session. Covers every way of
+/// reaching a chat (list, Shortcuts, restored navigation), not just taps in the list.
+private struct LockedChatGate: View {
+    @Environment(AppModel.self) private var appModel
+    let conversation: Conversation
+
+    var body: some View {
+        if !conversation.isLocked || appModel.lock.isChatUnlocked(conversation.id) {
+            ChatView(conversation: conversation)
+        } else {
+            ContentUnavailableView {
+                Label("Locked chat", systemImage: "lock.fill")
+            } description: {
+                Text("Use \(appModel.lock.methodName) to open this chat.")
+            } actions: {
+                Button("Unlock") {
+                    Task { _ = await appModel.lock.unlockChat(conversation.id) }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .background(Palette.background)
+        }
     }
 }
 

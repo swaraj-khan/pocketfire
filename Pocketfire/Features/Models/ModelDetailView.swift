@@ -5,6 +5,7 @@ import SwiftUI
 struct ModelDetailView: View {
     @Environment(AppModel.self) private var appModel
     @AppStorage("hapticsEnabled") private var hapticsEnabled = true
+    @AppStorage(NetworkPolicy.offlineModeKey) private var offlineMode = false
     let model: CatalogModel
 
     @Environment(\.openURL) private var openURL
@@ -192,11 +193,19 @@ struct ModelDetailView: View {
     private var actions: some View {
         switch state {
         case .notInstalled:
-            Button("Download \(model.formattedSize)") { appModel.download(model) }
-                .buttonStyle(.ember)
-                .disabled(
-                    fit == .tooLarge || appModel.needsLicenseAcceptance(model) || !appModel.hasRoomToDownload(model)
-                )
+            VStack(spacing: 8) {
+                Button("Download \(model.formattedSize)") { appModel.download(model) }
+                    .buttonStyle(.ember)
+                    .disabled(
+                        offlineMode || fit == .tooLarge || appModel.needsLicenseAcceptance(model)
+                            || !appModel.hasRoomToDownload(model)
+                    )
+                if offlineMode {
+                    Label("Offline mode is on. Turn it off in Settings ▸ Privacy to download.", systemImage: "wifi.slash")
+                        .font(.footnote)
+                        .foregroundStyle(Palette.textSecondary)
+                }
+            }
 
         case .downloading(let progress):
             VStack(alignment: .leading, spacing: 8) {

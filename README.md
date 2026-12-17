@@ -184,20 +184,38 @@ pocketfire/
 
 ## 🧭 Roadmap
 
+**Done**
+
 - [x] On-device chat with streaming, stop, regenerate, and edit & resend
 - [x] Real model downloads from Hugging Face, with device-fit badges
+- [x] Recommended models for your iPhone, and per-chat model switching
+- [x] Model licenses shown (and accepted) before download
 - [x] Photos, camera, PDFs, Word and text attachments, with on-device OCR
 - [x] Document library
 - [x] Siri, Shortcuts and a Home Screen quick action
-- [ ] 🎭 **Personas**: saved assistants with their own prompt and model
-- [ ] 💭 **Thinking view**: watch reasoning models think, collapsible
-- [ ] 🔁 **Reply versions**: swipe between regenerated answers
-- [ ] 🔐 **Face ID lock** for the whole app
-- [ ] 📤 **Share extension**: send text or a PDF to Pocketfire from any app
-- [ ] 🧩 **Widgets & Control Center** quick ask
+- [x] Export chats as Markdown
+- [x] 🔐 Face ID lock for the app and for individual chats
+- [x] ✈️ Offline mode: a kill switch that blocks every network request
+- [x] ⏳ Temporary chats, deleted when you leave them
+- [x] 🛡 Privacy screen, "Why MLX?" onboarding, and an accuracy notice
+- [x] 🚀 TestFlight uploads from GitHub Actions ([RELEASING.md](RELEASING.md))
+
+**Next**
+
+- [ ] ⬇️ Background downloads with resume, and checksum verification
+- [ ] 🎭 Saved system prompts and persona presets, with import and export
+- [ ] 🌿 Conversation branching (swipe between edited versions)
+- [ ] 🧾 JSON mode and structured-output presets
+- [ ] 📤 Export chats as JSON
+- [ ] 🌡 Thermal indicator, cool-down suggestions and battery warnings for long replies
+- [ ] 🧠 Shorter context automatically when memory runs low
+- [ ] ⏱ Benchmark mode: one prompt across your models, tokens/sec recorded
+- [ ] 🌍 **Translate anything on screen**: Action Button, Back Tap or Control Center → a popup over any app, with "Ask about this"
+- [ ] 💭 Thinking view: watch reasoning models think, collapsible
+- [ ] 📤 Share extension: send text or a PDF to Pocketfire from any app
+- [ ] 🧩 Widgets & Control Center quick ask
 - [ ] 🎙 Voice input with on-device speech recognition
 - [ ] 🔎 Semantic search across your whole library (on-device embeddings)
-- [ ] ⬇️ Background downloads
 
 Want one of these? Comment on its issue, or grab it and open a PR.
 

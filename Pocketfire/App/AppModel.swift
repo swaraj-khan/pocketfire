@@ -65,6 +65,7 @@ final class AppModel {
     let huggingFace: HuggingFaceAccount
     let modelStore: ModelStore
     let engine: any ReplyEngine
+    let lock = AppLock()
     /// A problem to show the user (e.g. a failed download). Presented by `RootView`.
     var alertMessage: String?
 
@@ -144,7 +145,8 @@ final class AppModel {
 
     private var persistedState: PersistedState {
         PersistedState(
-            conversations: conversations.map(\.snapshot),
+            // Temporary chats are never written to disk.
+            conversations: conversations.filter { !$0.isEphemeral }.map(\.snapshot),
             installedModelIDs: installedModels.map(\.id),
             defaultModelID: defaultModelID,
             acceptedLicenses: acceptedLicenses.sorted(),
@@ -320,8 +322,10 @@ final class AppModel {
     // MARK: Chats
 
     @discardableResult
-    func newConversation() -> Conversation {
-        let conversation = Conversation(modelID: defaultModel?.id)
+    func newConversation(ephemeral: Bool = false) -> Conversation {
+        let conversation = Conversation(
+            title: ephemeral ? "Temporary chat" : "New chat", modelID: defaultModel?.id, isEphemeral: ephemeral
+        )
         conversations.insert(conversation, at: 0)
         return conversation
     }
@@ -352,6 +356,12 @@ final class AppModel {
     func requestNewChat(prompt: String? = nil, attachments: [Attachment] = []) {
         selectedTab = .chats
         newChatRequest = NewChatRequest(prompt: prompt, attachments: attachments)
+    }
+
+    /// Deletes a temporary chat once the user has left it. Does nothing for normal chats.
+    func discardIfEphemeral(_ id: Conversation.ID) {
+        guard let conversation = conversation(id: id), conversation.isEphemeral else { return }
+        deleteConversation(conversation)
     }
 }
 

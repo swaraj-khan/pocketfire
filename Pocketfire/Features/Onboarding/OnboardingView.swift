@@ -6,12 +6,13 @@ import SwiftUI
 /// instead of describing it, ask for one real decision, and never make people wait on a download.
 ///
 /// 1. Welcome: a live preview of a chat running in airplane mode, one line of copy, Continue.
-/// 2. Choose a model: two or three options sized for this iPhone, with a sensible default selected.
+/// 2. Why MLX: how models run on the Apple GPU, and why nothing needs the cloud.
+/// 3. Choose a model: two or three options sized for this iPhone, with a sensible default selected.
 struct OnboardingView: View {
     @AppStorage("hasOnboarded") private var hasOnboarded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private enum Step { case welcome, chooseModel }
+    private enum Step { case welcome, whyMLX, chooseModel }
     @State private var step: Step = .welcome
 
     var body: some View {
@@ -19,10 +20,13 @@ struct OnboardingView: View {
             Palette.background.ignoresSafeArea()
             switch step {
             case .welcome:
-                WelcomeStep { step = .chooseModel }
+                WelcomeStep { step = .whyMLX }
+                    .transition(.opacity)
+            case .whyMLX:
+                WhyMLXStep(onBack: { step = .welcome }, onContinue: { step = .chooseModel })
                     .transition(.opacity)
             case .chooseModel:
-                ChooseModelStep(onBack: { step = .welcome }, onFinish: { hasOnboarded = true })
+                ChooseModelStep(onBack: { step = .whyMLX }, onFinish: { hasOnboarded = true })
                     .transition(.opacity)
             }
         }
@@ -132,6 +136,59 @@ private struct LiveChatPreview: View {
     }
 }
 
+// MARK: - Why MLX
+
+private struct WhyMLXStep: View {
+    let onBack: () -> Void
+    let onContinue: () -> Void
+    @State private var showPrivacy = false
+
+    var body: some View {
+        OnboardingPage {
+            VStack(alignment: .leading, spacing: 28) {
+                BackButton(action: onBack)
+                Text("Why MLX?")
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(Palette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                WhyMLXContent()
+                Button("How Pocketfire keeps your data private") { showPrivacy = true }
+                    .font(.subheadline.weight(.semibold))
+            }
+        } actions: {
+            Button("Continue", action: onContinue)
+                .buttonStyle(.ember)
+        }
+        .sheet(isPresented: $showPrivacy) {
+            NavigationStack {
+                PrivacyPromiseView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showPrivacy = false }
+                        }
+                    }
+            }
+            .tint(Palette.ember)
+        }
+    }
+}
+
+private struct BackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.left")
+                .font(.body.weight(.semibold))
+                .frame(width: 44, height: 44, alignment: .leading)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Palette.textPrimary)
+        .accessibilityLabel("Back")
+    }
+}
+
 // MARK: - Choose a model
 
 private struct ChooseModelStep: View {
@@ -152,15 +209,7 @@ private struct ChooseModelStep: View {
     var body: some View {
         OnboardingPage {
             VStack(alignment: .leading, spacing: 28) {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.left")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 44, height: 44, alignment: .leading)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Palette.textPrimary)
-                .accessibilityLabel("Back")
+                BackButton(action: onBack)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Choose a model")

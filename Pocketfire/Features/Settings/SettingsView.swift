@@ -16,6 +16,8 @@ struct SettingsView: View {
     @AppStorage(Preferences.appearanceKey) private var appearance: AppearancePreference = .system
     @AppStorage("allowCellularDownloads") private var allowCellularDownloads = false
     @AppStorage("hapticsEnabled") private var hapticsEnabled = true
+    @AppStorage(NetworkPolicy.offlineModeKey) private var offlineMode = false
+    @AppStorage(AppLock.enabledKey) private var appLockEnabled = false
 
     @State private var confirmDeleteChats = false
 
@@ -24,6 +26,29 @@ struct SettingsView: View {
         let version = info?["CFBundleShortVersionString"] as? String ?? "—"
         let build = info?["CFBundleVersion"] as? String ?? "—"
         return "\(version) (\(build))"
+    }
+
+    private var privacyFooter: String {
+        var lines: [String] = []
+        if !appModel.lock.isAvailable {
+            lines.append("Set a passcode on this iPhone to use the lock.")
+        }
+        lines.append(offlineMode
+            ? "Offline mode is on: Pocketfire makes no internet connections. Turn it off to download models."
+            : "Offline mode blocks every connection Pocketfire makes. Turn it on once your models are downloaded.")
+        return lines.joined(separator: " ")
+    }
+
+    /// Turning the lock on or off asks for Face ID first; the switch only moves if that succeeds.
+    private var appLockBinding: Binding<Bool> {
+        Binding(
+            get: { appLockEnabled },
+            set: { newValue in
+                Task {
+                    if await appModel.lock.setEnabled(newValue) { appLockEnabled = newValue }
+                }
+            }
+        )
     }
 
     var body: some View {
@@ -89,16 +114,33 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Label("Chats never leave this iPhone. Pocketfire only connects to Hugging Face to download models. No analytics.", systemImage: "lock.shield")
-                        .foregroundStyle(Palette.textPrimary)
+                    NavigationLink {
+                        PrivacyPromiseView()
+                    } label: {
+                        Label("Chats never leave this iPhone", systemImage: "lock.shield")
+                    }
+                    Toggle(isOn: appLockBinding) {
+                        Label("Lock with \(appModel.lock.methodName)", systemImage: "faceid")
+                    }
+                    .disabled(!appModel.lock.isAvailable && !appLockEnabled)
+                    Toggle(isOn: $offlineMode) {
+                        Label("Offline mode", systemImage: "wifi.slash")
+                    }
                     Button("Delete all chats", role: .destructive) { confirmDeleteChats = true }
                         .disabled(appModel.conversations.isEmpty)
                 } header: {
                     Text("Privacy")
+                } footer: {
+                    Text(privacyFooter)
                 }
 
                 Section("About") {
                     LabeledContent("Version", value: appVersion)
+                    NavigationLink {
+                        WhyMLXView()
+                    } label: {
+                        Label("Why MLX?", systemImage: "cpu")
+                    }
                     NavigationLink {
                         PrivacyPolicyView()
                     } label: {
