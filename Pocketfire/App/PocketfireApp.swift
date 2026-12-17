@@ -40,6 +40,12 @@ struct RootView: View {
             #endif
         }
         .modifier(LockCoordinator())
+        .sheet(item: Binding(
+            get: { appModel.translateRequest },
+            set: { appModel.translateRequest = $0 }
+        )) { request in
+            TranslateSheet(text: request.text)
+        }
         .alert(
             "Something went wrong",
             isPresented: Binding(

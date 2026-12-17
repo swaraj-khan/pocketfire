@@ -205,7 +205,7 @@ pocketfire/
 - [x] 🌡 Thermal indicator, cool-down suggestions and battery warnings for long replies
 - [x] 🧠 Shorter context automatically when memory runs low
 - [x] ⏱ Benchmark mode: one prompt across your models, tokens/sec recorded
-- [x] 🌍 **Translate anything on screen** (iOS 27): Action Button, Back Tap or Control Center → a popup over any app, with "Ask about this" (Settings ▸ Translate any screen)
+- [x] 🌍 **Translate anything on screen**, offline with your own model: take a screenshot and tap *Translate with Pocketfire* in Visual Intelligence (no setup), or add a one-press Action Button popup (iOS 27). See Settings ▸ Translate any screen
 - [x] 🚀 TestFlight uploads from GitHub Actions ([RELEASING.md](RELEASING.md))
 
 **Next**

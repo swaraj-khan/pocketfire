@@ -1,20 +1,20 @@
 import DesignSystem
 import SwiftUI
 
-/// Settings ▸ Translate any screen: how to set up the Shortcut behind the translate popup.
+/// Settings ▸ Translate any screen: Visual Intelligence (no setup) and the optional one-press Shortcut.
 struct TranslateSetupView: View {
     @Environment(AppModel.self) private var appModel
     @Environment(\.openURL) private var openURL
 
     private var isSupported: Bool {
-        if #available(iOS 27.0, *) { true } else { false }
+        if #available(iOS 26.0, *) { true } else { false }
     }
 
     var body: some View {
         Form {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Press a button in any app, and a translation of what's on screen pops up over it. Then copy it, or ask Pocketfire about it.")
+                    Text("Translate anything on your screen with your own downloaded model, offline. Then copy it, or ask Pocketfire about it.")
                         .foregroundStyle(Palette.textSecondary)
                     TranslationSnippetView(
                         original: "Gebrauchtes Fahrrad, 28 Zoll\n120 € VB",
@@ -30,7 +30,7 @@ struct TranslateSetupView: View {
 
             if !isSupported {
                 Section {
-                    Label("Translate Screen needs iOS 27 or later.", systemImage: "exclamationmark.triangle")
+                    Label("Translating from screenshots needs iOS 26, and the one-press popup needs iOS 27.", systemImage: "exclamationmark.triangle")
                         .foregroundStyle(Palette.warning)
                 }
             } else if appModel.installedModels.isEmpty {
@@ -42,28 +42,39 @@ struct TranslateSetupView: View {
 
             Section {
                 ExplainerRow(
+                    symbol: "camera.viewfinder", title: "Take a screenshot",
+                    text: "Press the side button and volume up together, in any app."
+                )
+                ExplainerRow(
+                    symbol: "magnifyingglass", title: "Pick Pocketfire",
+                    text: "In the search results under the screenshot, tap **Translate with Pocketfire**, or **Ask Pocketfire about this** to chat about it."
+                )
+                ExplainerRow(
+                    symbol: "camera.aperture", title: "Works with the camera too",
+                    text: "Point Visual Intelligence (Camera Control or the Action Button) at a sign, menu or letter."
+                )
+            } header: {
+                Text("No setup needed")
+            } footer: {
+                Text("Pocketfire reads the text on your iPhone and translates it with your smallest downloaded model, fully offline. Pocketfire never keeps the screenshot.")
+            }
+
+            Section {
+                ExplainerRow(
                     symbol: "1.circle.fill", title: "Create a shortcut",
-                    text: "Open Shortcuts and tap **+**."
+                    text: "Open Shortcuts, tap **+** and add **Take Screenshot**, then Pocketfire's **Translate Screen**."
                 )
                 ExplainerRow(
-                    symbol: "2.circle.fill", title: "Add Take Screenshot",
-                    text: "Search the actions for **Take Screenshot** and add it."
-                )
-                ExplainerRow(
-                    symbol: "3.circle.fill", title: "Add Translate Screen",
-                    text: "Add Pocketfire's **Translate Screen** action. It uses the screenshot automatically. Tap **English** to choose another language."
-                )
-                ExplainerRow(
-                    symbol: "4.circle.fill", title: "Give it a button",
+                    symbol: "2.circle.fill", title: "Give it a button",
                     text: "**Action Button:** Settings ▸ Action Button ▸ Shortcut.\n**Back Tap:** Settings ▸ Accessibility ▸ Touch ▸ Back Tap.\n**Control Center:** add a Shortcut control."
                 )
                 Button("Open Shortcuts", systemImage: "square.2.layers.3d") {
                     if let url = URL(string: "shortcuts://create-shortcut") { openURL(url) }
                 }
             } header: {
-                Text("Set it up once")
+                Text("Optional: one press, popup over the app")
             } footer: {
-                Text("Pocketfire uses your smallest downloaded model, so the popup appears quickly. The screenshot is read on your iPhone and never saved.")
+                Text("One press shows the translation on top of the app you're using, without opening Pocketfire. Tap English in the Translate Screen action to pick another language.")
             }
         }
         .tint(Palette.ember)

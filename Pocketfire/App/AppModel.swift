@@ -64,6 +64,8 @@ final class AppModel {
     var documents: [Attachment]
     var diskSpace: DiskSpace?
     var newChatRequest: NewChatRequest?
+    /// Text to translate in the Translate sheet (from Visual Intelligence or the Translate Screen action).
+    var translateRequest: TranslateRequest?
     let huggingFace: HuggingFaceAccount
     let modelStore: ModelStore
     let engine: any ReplyEngine

@@ -42,6 +42,10 @@ enum ScreenTranslator {
         guard let image = UIImage(data: imageData), let cgImage = image.cgImage else {
             throw TranslateError.unreadableImage
         }
+        return try await recognizeText(in: cgImage)
+    }
+
+    static func recognizeText(in cgImage: CGImage) async throws -> String {
         let text = try await AttachmentReader.recognizeText(in: cgImage)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw TranslateError.noText }
@@ -57,7 +61,11 @@ enum ScreenTranslator {
     }
 
     /// Translates `text` into `language` with the smallest installed model.
-    static func translate(_ text: String, into language: String, appModel: AppModel) async throws -> Translation {
+    @discardableResult
+    static func translate(
+        _ text: String, into language: String, appModel: AppModel,
+        onUpdate: (String) -> Void = { _ in }
+    ) async throws -> Translation {
         guard let model = translationModel(in: appModel) else { throw TranslateError.noModel }
         let conversation = Conversation(modelID: model.id, temperature: 0.2, maxTokens: 1_024, isEphemeral: true)
         conversation.messages = [ChatMessage(role: .user, text: text)]
@@ -66,7 +74,10 @@ enum ScreenTranslator {
         )
         var translated = ""
         for try await event in appModel.engine.reply(to: request) {
-            if case .text(let soFar) = event { translated = soFar }
+            if case .text(let soFar) = event {
+                translated = soFar
+                onUpdate(soFar)
+            }
         }
         return Translation(
             original: text,
