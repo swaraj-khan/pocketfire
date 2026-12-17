@@ -173,6 +173,10 @@
       <div class="card"><div class="icon">📚</div><h3>Document library</h3><p>Keep important files handy and tap one to start a conversation about it.</p></div>
       <div class="card"><div class="icon">🎛</div><h3>You're in control</h3><p>A system prompt, temperature and reply length for each chat, plus a context meter and live speed stats.</p></div>
       <div class="card"><div class="icon">⚡️</div><h3>Siri &amp; Shortcuts</h3><p>"Ask Pocketfire" from Siri, Shortcuts or a Home Screen quick action.</p></div>
+      <div class="card"><div class="icon">🔐</div><h3>Locked when you want it</h3><p>Face ID for the app or single chats, temporary chats that vanish when you leave, and an offline switch that blocks every connection.</p></div>
+      <div class="card"><div class="icon">🎭</div><h3>Personas</h3><p>Saved assistants with their own prompt, model and reply format, including JSON presets. Share them as files.</p></div>
+      <div class="card"><div class="icon">🌿</div><h3>Edit and branch</h3><p>Change an earlier message and flip between versions of the conversation. Export any chat as Markdown or JSON.</p></div>
+      <div class="card"><div class="icon">🌡</div><h3>Knows your phone</h3><p>Heat and battery warnings, a shorter context when memory runs low, and a benchmark that times your models.</p></div>
     </div>
   </div>
 </section>
@@ -208,7 +212,7 @@
     <h2>From prompt to answer, all inside your phone.</h2>
     <div class="steps">
       <div class="step"><div><h3>Pick a model that fits</h3><p>The curated catalog estimates each model's memory use against your device and labels it <em>Runs well</em>, <em>Tight fit</em> or <em>Too large</em>.</p></div></div>
-      <div class="step"><div><h3>Download it once</h3><p>Only the files MLX needs are fetched from Hugging Face, checked and kept out of iCloud backups. After that, no network is needed.</p></div></div>
+      <div class="step"><div><h3>Download it once</h3><p>Only the files MLX needs are fetched from Hugging Face, in the background with pause and resume. Every file's checksum is verified and kept out of iCloud backups. After that, no network is needed.</p></div></div>
       <div class="step"><div><h3>Read attachments on-device</h3><p>PDFKit, Apple's Vision text recognition and a small built-in Word reader turn your files and photos into text the model can read.</p></div></div>
       <div class="step"><div><h3>Generate on the GPU</h3><p><code>mlx-swift-lm</code> runs the model in unified memory and streams tokens back. You see the real tokens per second.</p></div></div>
     </div>
@@ -238,14 +242,17 @@ xcodegen generate && open Pocketfire.xcodeproj   <span class="c"># then ⌘R on 
     <h2>Where the fire is heading.</h2>
     <ul class="road">
       <li class="done">On-device chat with streaming</li>
-      <li class="done">Real model downloads with device-fit badges</li>
+      <li class="done">Model downloads with device-fit badges, resume and checksums</li>
       <li class="done">Photos, camera, PDF and Word attachments</li>
       <li class="done">Document library</li>
       <li class="done">Siri, Shortcuts and a quick action</li>
-      <li class="next">Personas</li>
+      <li class="done">Personas and JSON presets</li>
+      <li class="done">Edit messages and switch versions</li>
+      <li class="done">Face ID lock, temporary chats and offline mode</li>
+      <li class="done">Heat, battery and memory awareness</li>
+      <li class="done">Benchmark mode</li>
+      <li class="next">Translate anything on screen</li>
       <li class="next">Thinking view for reasoning models</li>
-      <li class="next">Reply versions</li>
-      <li class="next">Face ID lock</li>
       <li class="next">Share extension</li>
       <li class="next">Widgets and Control Center</li>
       <li class="next">On-device voice input</li>
