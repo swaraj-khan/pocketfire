@@ -102,6 +102,7 @@ final class AppModel {
         if persistsState {
             restore()
             _ = trackedPersistedState()
+            resumeBackgroundDownloads()
         }
     }
 
@@ -132,6 +133,17 @@ final class AppModel {
         removeStubReplies()
         Preferences.migrateSystemPrompt(in: conversations)
         documents = state.documents ?? []
+    }
+
+    /// Picks up downloads that kept running in the background after Pocketfire was closed.
+    private func resumeBackgroundDownloads() {
+        Task { [weak self] in
+            guard let self else { return }
+            let folders = await self.modelStore.modelsDownloadingInBackground()
+            for model in self.catalog.models where folders.contains(ModelFiles.folderName(for: model.id)) {
+                self.download(model)
+            }
+        }
     }
 
     /// Builds before the real engine saved canned placeholder replies into chats. Small models copy
@@ -281,10 +293,23 @@ final class AppModel {
         }
     }
 
+    /// Stops a download but keeps what arrived, so `download(_:)` resumes it later.
     func cancelDownload(_ model: CatalogModel) {
         downloadTasks[model.id]?.cancel()
         downloadTasks[model.id] = nil
         installStates[model.id] = .notInstalled
+    }
+
+    /// True when a stopped download of this model can be resumed.
+    func hasPartialDownload(_ model: CatalogModel) -> Bool {
+        persistsState && state(for: model) == .notInstalled && modelStore.hasPartialDownload(model.id)
+    }
+
+    /// Deletes the files of a stopped download.
+    func discardPartialDownload(_ model: CatalogModel) {
+        guard persistsState, state(for: model) == .notInstalled else { return }
+        modelStore.discardPartialDownload(model.id)
+        refreshDiskSpace()
     }
 
     func delete(_ model: CatalogModel) {

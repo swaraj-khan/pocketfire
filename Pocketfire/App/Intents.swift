@@ -92,6 +92,20 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         return true
     }
 
+    /// iOS relaunches Pocketfire when background model downloads finish while it isn't running.
+    func application(
+        _ application: UIApplication,
+        handleEventsForBackgroundURLSession identifier: String,
+        completionHandler: @escaping () -> Void
+    ) {
+        guard identifier == BackgroundDownloader.sessionIdentifier else {
+            completionHandler()
+            return
+        }
+        nonisolated(unsafe) let handler = completionHandler
+        BackgroundDownloader.shared.handleBackgroundEvents { handler() }
+    }
+
     func application(
         _ application: UIApplication,
         configurationForConnecting connectingSceneSession: UISceneSession,

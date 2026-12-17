@@ -2,15 +2,39 @@ import Foundation
 
 /// A file in a Hugging Face model repository.
 public struct RepoFile: Decodable, Sendable, Equatable {
+    /// Git LFS details. Present for large files such as weights.
+    public struct LFS: Decodable, Sendable, Equatable {
+        /// SHA-256 of the file's contents, as lowercase hex.
+        public let oid: String
+        public let size: Int64
+
+        public init(oid: String, size: Int64) {
+            self.oid = oid
+            self.size = size
+        }
+    }
+
     public let path: String
     /// Size in bytes. For LFS files (the weights) the tree API reports the real size here.
     public let size: Int64
     public let type: String
+    /// Git blob id: SHA-1 of `"blob <size>\0"` followed by the contents. Identifies non-LFS files.
+    public let oid: String?
+    public let lfs: LFS?
 
-    public init(path: String, size: Int64, type: String = "file") {
+    public init(path: String, size: Int64, type: String = "file", oid: String? = nil, lfs: LFS? = nil) {
         self.path = path
         self.size = size
         self.type = type
+        self.oid = oid
+        self.lfs = lfs
+    }
+
+    /// The checksum a downloaded copy must match, or `nil` if the listing didn't include one.
+    public var expectedChecksum: FileChecksum.Expected? {
+        if let lfs { return .sha256(lfs.oid.lowercased()) }
+        if let oid { return .gitBlobSHA1(oid.lowercased()) }
+        return nil
     }
 }
 

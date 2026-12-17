@@ -29,6 +29,7 @@
 		9501D3364A7977636EB0A59A /* HuggingFaceAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831B7B354E5C73B20A7FD305 /* HuggingFaceAccount.swift */; };
 		9636DD655F75BFD8B606AAE3 /* MLXReplyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0275290293683ADB4FE2A380 /* MLXReplyEngine.swift */; };
 		9BC371EF800EA32BE46E8F54 /* AttachmentReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA40DB3E289F612EBA0B61E0 /* AttachmentReader.swift */; };
+		9E3620690AFE77020345FD9F /* BackgroundDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29E3C88F182C62C04AF2FC47 /* BackgroundDownloader.swift */; };
 		A7B028D33A7C049AE2BA84CC /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 01A9C3DF2AA84D4101640CC6 /* PrivacyInfo.xcprivacy */; };
 		AAFA7E94C24132F8D3216BCB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7EA29B449EBA09D974EEEEB4 /* Assets.xcassets */; };
 		ABC997DCDBC87B17B733D94E /* ModelHub in Frameworks */ = {isa = PBXBuildFile; productRef = 9AF409254C699D0BF071DFD6 /* ModelHub */; };
@@ -55,6 +56,7 @@
 		1CA92C59C1C019C32B0801B4 /* MockData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockData.swift; sourceTree = "<group>"; };
 		1D9A85D0E2B126E0C39F68BD /* ReplyEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReplyEngine.swift; sourceTree = "<group>"; };
 		1FFE85355850C51BC7B7E5D4 /* ChatSettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSettingsSheet.swift; sourceTree = "<group>"; };
+		29E3C88F182C62C04AF2FC47 /* BackgroundDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundDownloader.swift; sourceTree = "<group>"; };
 		2EDD1B42E42816BFCE5A642B /* HuggingFaceTokenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HuggingFaceTokenView.swift; sourceTree = "<group>"; };
 		3848008EAAFEF40B397AF1B5 /* PrivacyPolicy.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PrivacyPolicy.md; sourceTree = "<group>"; };
 		60BF2D3424C32A3746EC359C /* PocketfireApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PocketfireApp.swift; sourceTree = "<group>"; };
@@ -214,6 +216,7 @@
 		D5FA140D67009DEF3DCD9B0A /* Engine */ = {
 			isa = PBXGroup;
 			children = (
+				29E3C88F182C62C04AF2FC47 /* BackgroundDownloader.swift */,
 				0275290293683ADB4FE2A380 /* MLXReplyEngine.swift */,
 				6D2D05E1D1F503D0B562CD78 /* ModelStore.swift */,
 				1D9A85D0E2B126E0C39F68BD /* ReplyEngine.swift */,
@@ -349,6 +352,7 @@
 				F1A84831530AD488CCCAA434 /* Attachment.swift in Sources */,
 				9BC371EF800EA32BE46E8F54 /* AttachmentReader.swift in Sources */,
 				076FA861901726D2491B1534 /* AttachmentViews.swift in Sources */,
+				9E3620690AFE77020345FD9F /* BackgroundDownloader.swift in Sources */,
 				B26AF99B9C5A309BE97937D2 /* ChatSettingsSheet.swift in Sources */,
 				7D60B19227F65E32B1449EF7 /* ChatView.swift in Sources */,
 				1015EF40D3B9D2FE06D56045 /* ChatsListView.swift in Sources */,

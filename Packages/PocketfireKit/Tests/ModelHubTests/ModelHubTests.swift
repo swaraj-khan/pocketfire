@@ -204,12 +204,59 @@ struct ModelFilesTests {
         #expect(files[1].size == 335_450_000)
     }
 
+    @Test func picksTheRightChecksumKind() throws {
+        let json = Data("""
+        [{"type":"file","oid":"ABC","size":3,"path":"config.json"},
+         {"type":"file","oid":"b","size":9,"path":"model.safetensors","lfs":{"oid":"DEF","size":9}}]
+        """.utf8)
+        let files = try JSONDecoder().decode([RepoFile].self, from: json)
+        #expect(files[0].expectedChecksum == .gitBlobSHA1("abc"))
+        #expect(files[1].expectedChecksum == .sha256("def"))
+        #expect(RepoFile(path: "x", size: 1).expectedChecksum == nil)
+    }
+
+
     @Test func buildsURLsAndFolderNames() {
         #expect(ModelFiles.downloadURL(repo: "mlx-community/Qwen3-0.6B-4bit", path: "config.json").absoluteString
                 == "https://huggingface.co/mlx-community/Qwen3-0.6B-4bit/resolve/main/config.json")
         #expect(ModelFiles.treeURL(repo: "mlx-community/Qwen3-0.6B-4bit").absoluteString
                 == "https://huggingface.co/api/models/mlx-community/Qwen3-0.6B-4bit/tree/main")
         #expect(ModelFiles.folderName(for: "mlx-community/Qwen3-0.6B-4bit") == "mlx-community--Qwen3-0.6B-4bit")
+    }
+}
+
+@Suite("File checksums")
+struct FileChecksumTests {
+    private func tempFile(_ contents: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try Data(contents.utf8).write(to: url)
+        return url
+    }
+
+    @Test func sha256MatchesKnownValue() throws {
+        let url = try tempFile("hello")
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(try FileChecksum.hexDigest(of: url, kind: .sha256(""))
+                == "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824")
+    }
+
+    @Test func gitBlobIdMatchesGit() throws {
+        // `printf hello | git hash-object --stdin`
+        let url = try tempFile("hello")
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(try FileChecksum.hexDigest(of: url, kind: .gitBlobSHA1(""))
+                == "b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0")
+    }
+
+    @Test func verifyThrowsOnMismatch() throws {
+        let url = try tempFile("hello")
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(throws: FileChecksum.MismatchError.self) {
+            try FileChecksum.verify(url, matches: .sha256(String(repeating: "0", count: 64)), fileName: "x")
+        }
+        try FileChecksum.verify(
+            url, matches: .sha256("2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"), fileName: "x"
+        )
     }
 }
 

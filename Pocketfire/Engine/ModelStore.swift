@@ -4,10 +4,12 @@ import ModelHub
 /// Downloads model files from Hugging Face and keeps them in Application Support/Models.
 ///
 /// Each model lives in its own folder (`mlx-community--Qwen3-0.6B-4bit`). Files download into a
-/// `.partial` folder that is moved into place only when every file arrived, then a `.complete` marker
-/// is written, so a model is never treated as installed half-way.
+/// `.partial` folder that is moved into place only when every file arrived and passed its checksum,
+/// then a `.complete` marker is written, so a model is never treated as installed half-way.
 ///
-/// Known limit: downloads run while Pocketfire is open. A background `URLSession` is a follow-up.
+/// Downloads use a background `URLSession` (`BackgroundDownloader`), so they continue while Pocketfire
+/// is in the background. The `.partial` folder is kept when a download stops: finished files stay, and
+/// the file in flight keeps resume data, so the next attempt picks up where this one left off.
 @MainActor
 final class ModelStore {
     enum StoreError: LocalizedError {
@@ -26,24 +28,57 @@ final class ModelStore {
 
     let root: URL
     private let client: HuggingFaceClient
+    private let downloader: BackgroundDownloader
     private static let marker = ".complete"
 
     init(root: URL = URL.applicationSupportDirectory.appending(path: "Models", directoryHint: .isDirectory),
-         client: HuggingFaceClient = HuggingFaceClient()) {
+         client: HuggingFaceClient = HuggingFaceClient(),
+         downloader: BackgroundDownloader = .shared) {
         self.root = root
         self.client = client
+        self.downloader = downloader
     }
 
     func folder(for modelID: String) -> URL {
         root.appending(path: ModelFiles.folderName(for: modelID), directoryHint: .isDirectory)
     }
 
+    private func partialFolder(for modelID: String) -> URL {
+        root.appending(path: ".partial-\(ModelFiles.folderName(for: modelID))", directoryHint: .isDirectory)
+    }
+
     func isInstalled(_ modelID: String) -> Bool {
         FileManager.default.fileExists(atPath: folder(for: modelID).appending(path: Self.marker).path(percentEncoded: false))
     }
 
-    /// Downloads every file the model needs. `progress` gets values from 0 to 1, weighted by bytes.
-    /// Throws `CancellationError` if the calling task is cancelled; partial files are removed either way.
+    /// True when an earlier download of this model stopped part-way and can be resumed.
+    func hasPartialDownload(_ modelID: String) -> Bool {
+        FileManager.default.fileExists(atPath: partialFolder(for: modelID).path(percentEncoded: false))
+    }
+
+    /// Models whose files are still downloading in the background, e.g. after the app was closed mid-download.
+    func modelsDownloadingInBackground() async -> Set<String> {
+        let active = await downloader.activeDownloads()
+        let prefix = BackgroundDownloader.relativePath(for: root)
+        var folders: Set<String> = []
+        for path in active where path.hasPrefix(prefix) {
+            // "<root>/.partial-<folder>/<file>.download" → "<folder>"
+            let rest = path.dropFirst(prefix.count).drop { $0 == "/" }
+            if let first = rest.split(separator: "/").first, first.hasPrefix(".partial-") {
+                folders.insert(String(first.dropFirst(".partial-".count)))
+            }
+        }
+        return folders
+    }
+
+    /// Where the bytes received so far are kept when a file download stops.
+    nonisolated static func resumeDataURL(forStaging staging: URL) -> URL {
+        staging.deletingPathExtension().appendingPathExtension("resume")
+    }
+
+    /// Downloads every file the model needs, verifying each against its Hugging Face checksum.
+    /// `progress` gets values from 0 to 1, weighted by bytes. Throws `CancellationError` if the calling
+    /// task is cancelled; finished files and resume data are kept so a later call continues.
     func download(
         modelID: String,
         token: String?,
@@ -55,47 +90,73 @@ final class ModelStore {
         let files = ModelFiles.required(from: try await client.listFiles(repo: modelID, token: token))
         guard files.contains(where: { $0.path.hasSuffix(".safetensors") }) else { throw StoreError.noWeights }
 
-        let partial = root.appending(path: ".partial-\(ModelFiles.folderName(for: modelID))", directoryHint: .isDirectory)
-        try? fileManager.removeItem(at: partial)
+        let partial = partialFolder(for: modelID)
         try fileManager.createDirectory(at: partial, withIntermediateDirectories: true)
+        excludeFromBackup(partial)
 
-        let configuration = URLSessionConfiguration.default
-        configuration.allowsCellularAccess = allowCellular
-        configuration.timeoutIntervalForRequest = 60
-        let session = URLSession(configuration: configuration)
-        defer { session.finishTasksAndInvalidate() }
+        let totalBytes = max(files.reduce(0) { $0 + $1.size }, 1)
+        var finishedBytes: Int64 = 0
+        for file in files {
+            try Task.checkCancellation()
+            let destination = partial.appending(path: file.path)
+            let staging = destination.appendingPathExtension("download")
 
-        do {
-            let totalBytes = max(files.reduce(0) { $0 + $1.size }, 1)
-            var finishedBytes: Int64 = 0
-            for file in files {
-                try Task.checkCancellation()
-                let request = HuggingFaceClient.authorize(
-                    URLRequest(url: ModelFiles.downloadURL(repo: modelID, path: file.path)), token: token
-                )
-                // Copy the running total so the progress closure doesn't capture a variable that changes later.
-                let bytesBeforeFile = finishedBytes
-                let downloaded = try await Self.downloadFile(request, session: session) { received in
-                    progress(Double(bytesBeforeFile + received) / Double(totalBytes))
-                }
-                try fileManager.moveItem(at: downloaded, to: partial.appending(path: file.path))
+            // Already downloaded and verified by an earlier attempt.
+            if fileManager.fileExists(atPath: destination.path(percentEncoded: false)) {
                 finishedBytes += file.size
                 progress(Double(finishedBytes) / Double(totalBytes))
+                continue
             }
 
-            let destination = folder(for: modelID)
-            try? fileManager.removeItem(at: destination)
-            try fileManager.moveItem(at: partial, to: destination)
-            try Data().write(to: destination.appending(path: Self.marker))
-            excludeFromBackup(destination)
+            // A background download may have finished while Pocketfire wasn't running.
+            if !fileManager.fileExists(atPath: staging.path(percentEncoded: false)) {
+                var request = HuggingFaceClient.authorize(
+                    URLRequest(url: ModelFiles.downloadURL(repo: modelID, path: file.path)), token: token
+                )
+                request.allowsCellularAccess = allowCellular
+                let bytesBeforeFile = finishedBytes
+                try await downloader.download(
+                    request, to: staging, resumeDataURL: Self.resumeDataURL(forStaging: staging)
+                ) { received in
+                    Task { @MainActor in progress(Double(bytesBeforeFile + received) / Double(totalBytes)) }
+                }
+            }
+
+            try await Self.verify(staging, file: file)
+            try fileManager.moveItem(at: staging, to: destination)
+            finishedBytes += file.size
+            progress(Double(finishedBytes) / Double(totalBytes))
+        }
+
+        let destination = folder(for: modelID)
+        try? fileManager.removeItem(at: destination)
+        try fileManager.moveItem(at: partial, to: destination)
+        try Data().write(to: destination.appending(path: Self.marker))
+        excludeFromBackup(destination)
+    }
+
+    /// Checks a downloaded file's checksum off the main thread. A file that doesn't match is deleted,
+    /// so the next attempt downloads it again.
+    private static func verify(_ url: URL, file: RepoFile) async throws {
+        guard let expected = file.expectedChecksum else { return }
+        do {
+            try await Task.detached(priority: .utility) {
+                try FileChecksum.verify(url, matches: expected, fileName: file.path)
+            }.value
         } catch {
-            try? fileManager.removeItem(at: partial)
+            try? FileManager.default.removeItem(at: url)
             throw error
         }
     }
 
     func delete(modelID: String) {
         try? FileManager.default.removeItem(at: folder(for: modelID))
+        discardPartialDownload(modelID)
+    }
+
+    /// Throws away a stopped download, including its resume data.
+    func discardPartialDownload(_ modelID: String) {
+        try? FileManager.default.removeItem(at: partialFolder(for: modelID))
     }
 
     /// Bytes on disk for a downloaded model.
@@ -117,44 +178,5 @@ final class ModelStore {
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? url.setResourceValues(values)
-    }
-
-    /// Downloads one file, reporting bytes received about five times a second.
-    private static func downloadFile(
-        _ request: URLRequest,
-        session: URLSession,
-        onBytes: @escaping @MainActor (Int64) -> Void
-    ) async throws -> URL {
-        let capture = TaskCapture()
-        let poller = Task { @MainActor in
-            while !Task.isCancelled {
-                if let received = capture.task?.countOfBytesReceived {
-                    onBytes(received)
-                }
-                try? await Task.sleep(for: .milliseconds(200))
-            }
-        }
-        defer { poller.cancel() }
-
-        let (location, response) = try await session.download(for: request, delegate: capture)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else {
-            try? FileManager.default.removeItem(at: location)
-            if status == 401 || status == 403 { throw HuggingFaceError.gated }
-            throw StoreError.http(status)
-        }
-        return location
-    }
-}
-
-/// Grabs the `URLSessionTask` behind an async download so its byte count can be read for progress.
-private final class TaskCapture: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-    private let lock = NSLock()
-    private var captured: URLSessionTask?
-
-    var task: URLSessionTask? { lock.withLock { captured } }
-
-    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
-        lock.withLock { captured = task }
     }
 }

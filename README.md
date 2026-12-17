@@ -198,11 +198,11 @@ pocketfire/
 - [x] ✈️ Offline mode: a kill switch that blocks every network request
 - [x] ⏳ Temporary chats, deleted when you leave them
 - [x] 🛡 Privacy screen, "Why MLX?" onboarding, and an accuracy notice
+- [x] ⬇️ Background downloads that pause, resume and verify every file's checksum
 - [x] 🚀 TestFlight uploads from GitHub Actions ([RELEASING.md](RELEASING.md))
 
 **Next**
 
-- [ ] ⬇️ Background downloads with resume, and checksum verification
 - [ ] 🎭 Saved system prompts and persona presets, with import and export
 - [ ] 🌿 Conversation branching (swipe between edited versions)
 - [ ] 🧾 JSON mode and structured-output presets

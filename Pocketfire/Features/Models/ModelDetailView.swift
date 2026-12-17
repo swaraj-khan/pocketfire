@@ -194,7 +194,9 @@ struct ModelDetailView: View {
         switch state {
         case .notInstalled:
             VStack(spacing: 8) {
-                Button("Download \(model.formattedSize)") { appModel.download(model) }
+                Button(appModel.hasPartialDownload(model) ? "Resume download" : "Download \(model.formattedSize)") {
+                    appModel.download(model)
+                }
                     .buttonStyle(.ember)
                     .disabled(
                         offlineMode || fit == .tooLarge || appModel.needsLicenseAcceptance(model)
@@ -204,6 +206,11 @@ struct ModelDetailView: View {
                     Label("Offline mode is on. Turn it off in Settings ▸ Privacy to download.", systemImage: "wifi.slash")
                         .font(.footnote)
                         .foregroundStyle(Palette.textSecondary)
+                }
+                if appModel.hasPartialDownload(model) {
+                    Button("Discard partial download", role: .destructive) { appModel.discardPartialDownload(model) }
+                        .font(.footnote)
+                        .frame(minHeight: 44)
                 }
             }
 
@@ -217,7 +224,7 @@ struct ModelDetailView: View {
                         .font(.pocketfireStat)
                 }
                 .tint(Palette.ember)
-                Button("Cancel download", role: .destructive) { appModel.cancelDownload(model) }
+                Button("Pause download") { appModel.cancelDownload(model) }
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .pocketfireCard()
