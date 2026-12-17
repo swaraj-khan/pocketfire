@@ -25,12 +25,15 @@ jobs:
     name: Archive and upload
     runs-on: macos-26
     timeout-minutes: 60
-    env:
-      ARCHIVE_PATH: ${{ runner.temp }}/Pocketfire.xcarchive
-      EXPORT_PATH: ${{ runner.temp }}/export
-      KEY_PATH: ${{ runner.temp }}/AuthKey.p8
     steps:
       - uses: actions/checkout@v4
+
+      # The `runner` context isn't available in job-level `env`, so the paths are set here.
+      - name: Set paths
+        run: |
+          echo "ARCHIVE_PATH=$RUNNER_TEMP/Pocketfire.xcarchive" >> "$GITHUB_ENV"
+          echo "EXPORT_PATH=$RUNNER_TEMP/export" >> "$GITHUB_ENV"
+          echo "KEY_PATH=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
 
       - name: Use the latest stable Xcode
         uses: maxim-lobanov/setup-xcode@v1
