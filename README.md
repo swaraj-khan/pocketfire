@@ -202,13 +202,13 @@ pocketfire/
 - [x] ⏳ Temporary chats, deleted when you leave them
 - [x] 🛡 Privacy screen, "Why MLX?" onboarding, and an accuracy notice
 - [x] ⬇️ Background downloads that pause, resume and verify every file's checksum
+- [x] 🌡 Thermal indicator, cool-down suggestions and battery warnings for long replies
+- [x] 🧠 Shorter context automatically when memory runs low
+- [x] ⏱ Benchmark mode: one prompt across your models, tokens/sec recorded
 - [x] 🚀 TestFlight uploads from GitHub Actions ([RELEASING.md](RELEASING.md))
 
 **Next**
 
-- [ ] 🌡 Thermal indicator, cool-down suggestions and battery warnings for long replies
-- [ ] 🧠 Shorter context automatically when memory runs low
-- [ ] ⏱ Benchmark mode: one prompt across your models, tokens/sec recorded
 - [ ] 🧷 Grammar-constrained JSON decoding (guaranteed-valid output)
 - [ ] 🌍 **Translate anything on screen**: Action Button, Back Tap or Control Center → a popup over any app, with "Ask about this"
 - [ ] 💭 Thinking view: watch reasoning models think, collapsible

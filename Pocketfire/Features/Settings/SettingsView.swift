@@ -66,6 +66,11 @@ struct SettingsView: View {
                         }
                     }
                     NavigationLink {
+                        BenchmarkView()
+                    } label: {
+                        Text("Benchmark")
+                    }
+                    NavigationLink {
                         PersonasView()
                     } label: {
                         LabeledContent("Personas", value: "\(appModel.allPersonas.count)")
@@ -112,6 +117,7 @@ struct SettingsView: View {
                             .padding(.vertical, 4)
                     }
                     LabeledContent("Device memory", value: appModel.device.formattedMemory)
+                    LabeledContent("Temperature", value: appModel.health.thermalLabel ?? "Normal")
                     LabeledContent(
                         "Used by models",
                         value: ByteCountFormatter.string(fromByteCount: appModel.installedBytes, countStyle: .file)

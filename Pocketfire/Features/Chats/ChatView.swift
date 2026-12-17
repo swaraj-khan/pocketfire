@@ -53,7 +53,16 @@ struct ChatView: View {
             .background(Palette.background)
             .navigationBarTitleDisplayMode(.inline)
             .safeAreaInset(edge: .top) {
-                if conversation.isEphemeral { ephemeralBanner }
+                VStack(spacing: 6) {
+                    if conversation.isEphemeral { ephemeralBanner }
+                    DeviceStatusBanner(
+                        health: appModel.health,
+                        isLongGeneration: isGenerating || conversation.maxTokens >= 2048,
+                        reducedContext: activeModel.flatMap {
+                            appModel.isContextReduced(for: $0) ? appModel.contextTokens(for: $0) : nil
+                        }
+                    )
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .principal) { modelPill }
@@ -639,6 +648,53 @@ struct ChatView: View {
 private extension Duration {
     var seconds: Double {
         Double(components.seconds) + Double(components.attoseconds) / 1e18
+    }
+}
+
+/// Heat, battery and memory notices above the chat. Shows nothing when everything is fine.
+private struct DeviceStatusBanner: View {
+    let health: DeviceHealth
+    /// A reply is running, or this chat allows long replies.
+    let isLongGeneration: Bool
+    /// The reduced context size, when memory pressure has lowered it.
+    let reducedContext: Int?
+
+    var body: some View {
+        VStack(spacing: 6) {
+            if health.isThrottled {
+                notice(
+                    "Your iPhone is hot, so replies are slower. Let it cool down for a few minutes: pause chatting, unplug the charger or take it out of its case.",
+                    symbol: "thermometer.high", color: Palette.danger
+                )
+            } else if let label = health.thermalLabel {
+                Label("\(label) · replies may slow down", systemImage: "thermometer.medium")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Palette.warning)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Palette.warning.opacity(0.12), in: .capsule)
+            }
+            if isLongGeneration, let warning = health.batteryWarning {
+                notice(warning, symbol: "battery.25percent", color: Palette.warning)
+            }
+            if let reducedContext {
+                notice(
+                    "Memory is low, so this chat uses a shorter context (\(reducedContext.formatted(.number.notation(.compactName))) tokens) for now. Older messages may be left out.",
+                    symbol: "memorychip", color: Palette.warning
+                )
+            }
+        }
+        .padding(.horizontal, Metrics.padding)
+        .animation(.smooth, value: health.thermalState)
+    }
+
+    private func notice(_ text: String, symbol: String, color: Color) -> some View {
+        Label(text, systemImage: symbol)
+            .font(.footnote)
+            .foregroundStyle(color)
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.regularMaterial, in: .rect(cornerRadius: Metrics.smallCornerRadius, style: .continuous))
     }
 }
 

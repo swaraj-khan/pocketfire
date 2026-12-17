@@ -68,6 +68,7 @@ final class AppModel {
     let modelStore: ModelStore
     let engine: any ReplyEngine
     let lock = AppLock()
+    let health: DeviceHealth
     /// A problem to show the user (e.g. a failed download). Presented by `RootView`.
     var alertMessage: String?
 
@@ -91,6 +92,7 @@ final class AppModel {
         // Previews and tests keep the token in memory instead of touching the real Keychain.
         self.huggingFace = persistsState ? HuggingFaceAccount() : HuggingFaceAccount(keychain: nil)
         self.modelStore = ModelStore()
+        self.health = DeviceHealth(monitor: persistsState)
         #if targetEnvironment(simulator)
         // MLX needs a real GPU, so the Simulator and previews use canned replies.
         self.engine = StubReplyEngine()
@@ -211,9 +213,15 @@ final class AppModel {
         return model.sizeBytes <= diskSpace.availableBytes
     }
 
-    /// The context window a chat with this model can use on this device.
+    /// The context window a chat with this model can use on this device right now. Shrinks for a few
+    /// minutes after a memory warning (see `DeviceHealth.contextCap`).
     func contextTokens(for model: CatalogModel) -> Int {
-        min(model.contextTokens, Self.maxOnDeviceContextTokens)
+        min(model.contextTokens, health.contextCap(normal: Self.maxOnDeviceContextTokens))
+    }
+
+    /// True while the context window is smaller than usual because memory is tight.
+    func isContextReduced(for model: CatalogModel) -> Bool {
+        contextTokens(for: model) < min(model.contextTokens, Self.maxOnDeviceContextTokens)
     }
 
     // MARK: Models
@@ -339,7 +347,8 @@ final class AppModel {
             systemPrompt: systemPrompt,
             messages: conversation.messages,
             temperature: conversation.temperature,
-            maxTokens: conversation.maxTokens,
+            // A reply can't be longer than half the (possibly reduced) context window.
+            maxTokens: min(conversation.maxTokens, contextTokens(for: model) / 2),
             contextTokens: contextTokens(for: model),
             // Only models that can see get the photos themselves; others read the text found in them.
             images: model.has(.vision)
