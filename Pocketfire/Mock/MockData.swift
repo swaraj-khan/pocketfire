@@ -23,6 +23,10 @@ final class Conversation: Identifiable {
     var pendingDraft: String?
     /// Attachments to place in the composer when the chat opens (from the Library). Not saved.
     var pendingAttachments: [Attachment] = []
+    /// Reply format: normal text, or JSON (optionally with a preset shape).
+    var outputFormat: OutputFormat = .text
+    /// The persona last applied to this chat, shown in chat settings.
+    var personaName: String?
     /// Needs Face ID to open, and its preview is hidden in the chats list.
     var isLocked: Bool
     /// A temporary chat: never written to disk, and deleted as soon as the user leaves it.
@@ -65,6 +69,94 @@ final class Conversation: Identifiable {
         return String(attributed.characters)
     }
 
+    /// Applies a persona's prompt, model, sampling and output format to this chat.
+    func apply(_ persona: Persona) {
+        systemPrompt = persona.systemPrompt
+        if let modelID = persona.modelID { self.modelID = modelID }
+        temperature = persona.temperature
+        maxTokens = persona.maxTokens
+        outputFormat = persona.outputFormat
+        personaName = persona.name
+    }
+
+    /// Branch switching: shows version `index` of the user message at `messageIndex`, putting the
+    /// current tail of the chat away into that message's version list.
+    func showVersion(_ index: Int, ofMessageAt messageIndex: Int) {
+        guard messages.indices.contains(messageIndex) else { return }
+        let head = messages[messageIndex]
+        guard var versions = head.versions, versions.indices.contains(index),
+              let current = head.versionIndex, current != index else { return }
+        var currentTail = Array(messages[messageIndex...])
+        currentTail[0].versions = nil
+        currentTail[0].versionIndex = nil
+        versions[current] = currentTail
+        var newTail = versions[index]
+        guard !newTail.isEmpty else { return }
+        versions[index] = []
+        newTail[0].versions = versions
+        newTail[0].versionIndex = index
+        messages.replaceSubrange(messageIndex..., with: newTail)
+    }
+
+    /// Replaces the message at `messageIndex` (and everything after it) with `newMessage`, keeping the old
+    /// tail as another version, so editing never loses an earlier branch of the chat.
+    func branch(at messageIndex: Int, with newMessage: ChatMessage) {
+        guard messages.indices.contains(messageIndex) else {
+            messages.append(newMessage)
+            return
+        }
+        let head = messages[messageIndex]
+        var oldTail = Array(messages[messageIndex...])
+        oldTail[0].versions = nil
+        oldTail[0].versionIndex = nil
+        var versions = head.versions ?? [[]]
+        versions[head.versionIndex ?? 0] = oldTail
+        versions.append([])
+        var message = newMessage
+        message.versions = versions
+        message.versionIndex = versions.count - 1
+        messages.replaceSubrange(messageIndex..., with: [message])
+    }
+
+    /// The chat as JSON, for export: title, settings and the messages currently shown.
+    func jsonTranscript(modelName: String?) -> Data {
+        struct Export: Encodable {
+            struct Message: Encodable {
+                let role: String
+                let text: String
+                let attachments: [String]?
+                let tokensPerSecond: Double?
+            }
+            let title: String
+            let model: String?
+            let systemPrompt: String?
+            let temperature: Double
+            let outputFormat: String
+            let exportedAt: Date
+            let messages: [Message]
+        }
+        let export = Export(
+            title: title,
+            model: modelName,
+            systemPrompt: systemPrompt,
+            temperature: temperature,
+            outputFormat: outputFormat.rawValue,
+            exportedAt: .now,
+            messages: messages.filter { !$0.text.isEmpty || !$0.attachments.isEmpty }.map {
+                Export.Message(
+                    role: $0.role.rawValue,
+                    text: $0.text,
+                    attachments: $0.attachments.isEmpty ? nil : $0.attachments.map(\.name),
+                    tokensPerSecond: $0.tokensPerSecond
+                )
+            }
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        encoder.dateEncodingStrategy = .iso8601
+        return (try? encoder.encode(export)) ?? Data("{}".utf8)
+    }
+
     /// The chat as a Markdown document, for sharing and export.
     func markdownTranscript(modelName: String?) -> String {
         var lines = ["# \(title)", ""]
@@ -104,6 +196,17 @@ struct ChatMessage: Identifiable, Hashable, Sendable, Codable {
     var timeToFirstToken: Double?
     /// Files and photos the user sent with this message.
     var attachments: [Attachment]
+    /// Conversation branches, kept on a user message that was edited and resent. Each entry is a whole
+    /// alternative tail of the chat (this message's other version plus the replies after it). The slot at
+    /// `versionIndex` is the branch currently shown, and is left empty because it lives in the chat itself.
+    var versions: [[ChatMessage]]?
+    /// Which of `versions` is showing.
+    var versionIndex: Int?
+    /// True for replies generated while the chat was in a JSON reply format, so only those get a JSON badge.
+    var isJSONReply: Bool?
+
+    /// Number of versions of this message, or 1 if it was never edited.
+    var versionCount: Int { versions?.count ?? 1 }
 
     init(
         id: UUID = UUID(), role: Role, text: String, attachments: [Attachment] = [],
@@ -118,7 +221,7 @@ struct ChatMessage: Identifiable, Hashable, Sendable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, role, text, tokensPerSecond, timeToFirstToken, attachments
+        case id, role, text, tokensPerSecond, timeToFirstToken, attachments, versions, versionIndex, isJSONReply
     }
 
     init(from decoder: any Decoder) throws {
@@ -130,6 +233,9 @@ struct ChatMessage: Identifiable, Hashable, Sendable, Codable {
         timeToFirstToken = try container.decodeIfPresent(Double.self, forKey: .timeToFirstToken)
         // Chats saved before attachments existed have no key.
         attachments = try container.decodeIfPresent([Attachment].self, forKey: .attachments) ?? []
+        versions = try container.decodeIfPresent([[ChatMessage]].self, forKey: .versions)
+        versionIndex = try container.decodeIfPresent(Int.self, forKey: .versionIndex)
+        isJSONReply = try container.decodeIfPresent(Bool.self, forKey: .isJSONReply)
     }
 
     var bubbleRole: BubbleRole { role == .user ? .user : .assistant }

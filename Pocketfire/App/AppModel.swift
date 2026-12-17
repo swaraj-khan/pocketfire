@@ -57,6 +57,8 @@ final class AppModel {
     var selectedTab: AppTab = .chats
     var installStates: [String: ModelInstallState] = [:]
     var acceptedLicenses: Set<String> = []
+    /// Personas the user created or imported. Built-in ones live in `Persona.builtIns`.
+    var personas: [Persona] = []
     var defaultModelID: String?
     var conversations: [Conversation]
     var documents: [Attachment]
@@ -129,6 +131,7 @@ final class AppModel {
         defaultModelID = state.defaultModelID.flatMap { installStates[$0] == .installed ? $0 : nil }
             ?? installedModels.first?.id
         acceptedLicenses = Set(state.acceptedLicenses)
+        personas = state.personas ?? []
         conversations = state.conversations.map(Conversation.init(snapshot:))
         removeStubReplies()
         Preferences.migrateSystemPrompt(in: conversations)
@@ -162,6 +165,7 @@ final class AppModel {
             installedModelIDs: installedModels.map(\.id),
             defaultModelID: defaultModelID,
             acceptedLicenses: acceptedLicenses.sorted(),
+            personas: personas,
             documents: documents
         )
     }
@@ -345,6 +349,9 @@ final class AppModel {
     }
 
     // MARK: Chats
+
+    /// Built-in personas followed by the user's own.
+    var allPersonas: [Persona] { Persona.builtIns + personas }
 
     @discardableResult
     func newConversation(ephemeral: Bool = false) -> Conversation {

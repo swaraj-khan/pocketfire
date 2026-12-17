@@ -193,7 +193,10 @@ pocketfire/
 - [x] Photos, camera, PDFs, Word and text attachments, with on-device OCR
 - [x] Document library
 - [x] Siri, Shortcuts and a Home Screen quick action
-- [x] Export chats as Markdown
+- [x] Export chats as Markdown or JSON
+- [x] 🎭 Personas: saved prompts with their own model, temperature and reply format, plus import and export
+- [x] 🌿 Conversation branching: edit a message and switch between versions
+- [x] 🧾 JSON mode with structured-output presets, and a validity check on every reply
 - [x] 🔐 Face ID lock for the app and for individual chats
 - [x] ✈️ Offline mode: a kill switch that blocks every network request
 - [x] ⏳ Temporary chats, deleted when you leave them
@@ -203,13 +206,10 @@ pocketfire/
 
 **Next**
 
-- [ ] 🎭 Saved system prompts and persona presets, with import and export
-- [ ] 🌿 Conversation branching (swipe between edited versions)
-- [ ] 🧾 JSON mode and structured-output presets
-- [ ] 📤 Export chats as JSON
 - [ ] 🌡 Thermal indicator, cool-down suggestions and battery warnings for long replies
 - [ ] 🧠 Shorter context automatically when memory runs low
 - [ ] ⏱ Benchmark mode: one prompt across your models, tokens/sec recorded
+- [ ] 🧷 Grammar-constrained JSON decoding (guaranteed-valid output)
 - [ ] 🌍 **Translate anything on screen**: Action Button, Back Tap or Control Center → a popup over any app, with "Ask about this"
 - [ ] 💭 Thinking view: watch reasoning models think, collapsible
 - [ ] 📤 Share extension: send text or a PDF to Pocketfire from any app

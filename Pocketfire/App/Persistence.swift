@@ -7,6 +7,8 @@ struct PersistedState: Codable, Sendable {
     var installedModelIDs: [String]
     var defaultModelID: String?
     var acceptedLicenses: [String]
+    /// The user's own personas. Optional so older saves still load.
+    var personas: [Persona]?
     /// Library documents. Optional so state saved before the Library worked still loads.
     var documents: [Attachment]?
 }
@@ -24,6 +26,8 @@ struct ConversationSnapshot: Codable, Sendable {
     var maxTokens: Int?
     /// Optional so chats saved before chat locks existed still load.
     var isLocked: Bool?
+    var outputFormat: OutputFormat?
+    var personaName: String?
 }
 
 extension Conversation {
@@ -41,13 +45,17 @@ extension Conversation {
             maxTokens: snapshot.maxTokens ?? Conversation.defaultMaxTokens,
             isLocked: snapshot.isLocked ?? false
         )
+        outputFormat = snapshot.outputFormat ?? .text
+        personaName = snapshot.personaName
     }
 
     var snapshot: ConversationSnapshot {
         ConversationSnapshot(
             id: id, title: title, modelID: modelID, messages: messages, pinned: pinned,
             updatedAt: updatedAt, systemPrompt: systemPrompt, temperature: temperature, maxTokens: maxTokens,
-            isLocked: isLocked ? true : nil
+            isLocked: isLocked ? true : nil,
+            outputFormat: outputFormat == .text ? nil : outputFormat,
+            personaName: personaName
         )
     }
 }

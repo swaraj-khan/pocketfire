@@ -26,6 +26,8 @@ struct ChatView: View {
     /// Set while the engine loads a model into memory before the first token.
     @State private var loadingModelName: String?
     @State private var replyError: String?
+    /// The user message being edited. Sending creates a new branch from it instead of replacing it.
+    @State private var editingMessageID: ChatMessage.ID?
 
     private var isGenerating: Bool { streamingMessageID != nil }
 
@@ -40,7 +42,9 @@ struct ChatView: View {
 
     /// The system prompt this chat sends to the engine, with placeholders like `{{date}}` filled in.
     private var effectiveSystemPrompt: String {
-        SystemPrompt.render(conversation.systemPrompt ?? defaultSystemPrompt)
+        let prompt = SystemPrompt.render(conversation.systemPrompt ?? defaultSystemPrompt)
+        guard let instruction = conversation.outputFormat.instruction else { return prompt }
+        return prompt + "\n\n" + instruction
     }
 
     var body: some View {
@@ -65,6 +69,17 @@ struct ChatView: View {
                     onStop: stop,
                     onAttach: { showAttachSheet = true }
                 ) {
+                    if editingMessageID != nil {
+                        HStack {
+                            Label("Editing message · sends as a new version", systemImage: "arrow.triangle.branch")
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(Palette.textSecondary)
+                            Spacer()
+                            Button("Cancel") { cancelEdit() }
+                                .font(.footnote.weight(.semibold))
+                        }
+                        .padding(.top, 6)
+                    }
                     if !draftAttachments.isEmpty {
                         ScrollView(.horizontal) {
                             HStack(spacing: 10) {
@@ -271,6 +286,14 @@ struct ChatView: View {
                         .font(.subheadline)
                         .foregroundStyle(Palette.textSecondary)
                         .multilineTextAlignment(.center)
+                    if let personaName = conversation.personaName {
+                        Label(personaName, systemImage: "person.crop.circle")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Palette.ember)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Palette.surfaceRaised, in: .capsule)
+                    }
                 }
                 .padding(.top, 48)
 
@@ -317,6 +340,13 @@ struct ChatView: View {
                     .foregroundStyle(Palette.textSecondary)
                     .transition(.opacity)
             }
+            if message.role == .user, message.versionCount > 1 {
+                versionSwitcher(for: message)
+            }
+            if message.role == .assistant, message.isJSONReply == true, message.id != streamingMessageID,
+               !message.text.isEmpty {
+                JSONBadge(isValid: OutputFormat.extractJSON(from: message.text) != nil)
+            }
             if showGenerationStats, message.role == .assistant, let stats = statsText(for: message) {
                 Text(stats)
                     .font(.pocketfireStat)
@@ -328,6 +358,41 @@ struct ChatView: View {
                 messageActions(for: message)
             }
         }
+    }
+
+    /// "‹ 2 / 3 ›" under an edited message, to move between branches of the chat.
+    private func versionSwitcher(for message: ChatMessage) -> some View {
+        let current = (message.versionIndex ?? 0)
+        let total = message.versionCount
+        let index = conversation.messages.firstIndex { $0.id == message.id }
+        return HStack(spacing: 10) {
+            Button {
+                if let index { withAnimation(.smooth) { conversation.showVersion(current - 1, ofMessageAt: index) } }
+            } label: {
+                Image(systemName: "chevron.left")
+                    .frame(width: 44, height: 36)
+                    .contentShape(.rect)
+            }
+            .accessibilityLabel("Previous version")
+            .disabled(current == 0 || isGenerating)
+            Text("\(current + 1) / \(total)")
+                .font(.pocketfireStat)
+                .foregroundStyle(Palette.textSecondary)
+            Button {
+                if let index { withAnimation(.smooth) { conversation.showVersion(current + 1, ofMessageAt: index) } }
+            } label: {
+                Image(systemName: "chevron.right")
+                    .frame(width: 44, height: 36)
+                    .contentShape(.rect)
+            }
+            .accessibilityLabel("Next version")
+            .disabled(current >= total - 1 || isGenerating)
+        }
+        .font(.footnote.weight(.semibold))
+        .buttonStyle(.borderless)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Version \(current + 1) of \(total)")
     }
 
     /// "0.31 s to first token · 38.4 tok/s", or nil if the reply has no stats yet.
@@ -350,6 +415,12 @@ struct ChatView: View {
             }
             ShareLink(item: message.text) {
                 Label("Share", systemImage: "square.and.arrow.up")
+            }
+            if message.role == .assistant, message.isJSONReply == true,
+               let json = OutputFormat.extractJSON(from: message.text) {
+                Button("Copy JSON", systemImage: "curlybraces") {
+                    UIPasteboard.general.string = json
+                }
             }
         }
         switch message.role {
@@ -389,6 +460,13 @@ struct ChatView: View {
                 preview: SharePreview(conversation.title)
             ) {
                 Label("Export as Markdown", systemImage: "square.and.arrow.up")
+            }
+            .disabled(conversation.messages.isEmpty)
+            ShareLink(
+                item: ChatJSONFile(conversation: conversation, modelName: activeModel?.name),
+                preview: SharePreview(conversation.title)
+            ) {
+                Label("Export as JSON", systemImage: "curlybraces")
             }
             .disabled(conversation.messages.isEmpty)
         } label: {
@@ -454,7 +532,13 @@ struct ChatView: View {
         if conversation.messages.isEmpty {
             conversation.title = String((prompt.isEmpty ? attachments[0].name : prompt).prefix(40))
         }
-        conversation.messages.append(ChatMessage(role: .user, text: prompt, attachments: attachments))
+        let message = ChatMessage(role: .user, text: prompt, attachments: attachments)
+        if let editingMessageID, let index = conversation.messages.firstIndex(where: { $0.id == editingMessageID }) {
+            conversation.branch(at: index, with: message)
+        } else {
+            conversation.messages.append(message)
+        }
+        editingMessageID = nil
         generateReply()
     }
 
@@ -465,12 +549,19 @@ struct ChatView: View {
         generateReply()
     }
 
-    /// Removes this message and everything after it, and puts its text back in the composer.
+    /// Puts the message back in the composer. Sending it starts a new branch from that point; the
+    /// original message and its replies stay available as another version.
     private func edit(_ message: ChatMessage) {
-        guard !isGenerating, let index = conversation.messages.firstIndex(where: { $0.id == message.id }) else { return }
-        conversation.messages.removeSubrange(index...)
+        guard !isGenerating, conversation.messages.contains(where: { $0.id == message.id }) else { return }
+        editingMessageID = message.id
         draft = message.text
         draftAttachments = message.attachments.map { DraftAttachment(kind: $0.kind, name: $0.name, state: .ready($0)) }
+    }
+
+    private func cancelEdit() {
+        editingMessageID = nil
+        draft = ""
+        draftAttachments = []
     }
 
     // MARK: Engine
@@ -480,7 +571,8 @@ struct ChatView: View {
     private func generateReply() {
         guard !isGenerating, conversation.messages.last?.role == .user, let model = activeModel else { return }
         let request = appModel.replyRequest(for: conversation, model: model, systemPrompt: effectiveSystemPrompt)
-        let reply = ChatMessage(role: .assistant, text: "")
+        var reply = ChatMessage(role: .assistant, text: "")
+        reply.isJSONReply = conversation.outputFormat.isJSON ? true : nil
         conversation.messages.append(reply)
         conversation.updatedAt = .now
         streamingMessageID = reply.id
@@ -547,6 +639,41 @@ struct ChatView: View {
 private extension Duration {
     var seconds: Double {
         Double(components.seconds) + Double(components.attoseconds) / 1e18
+    }
+}
+
+/// Shows whether a reply in JSON mode parsed as JSON.
+private struct JSONBadge: View {
+    let isValid: Bool
+
+    var body: some View {
+        Label(isValid ? "Valid JSON" : "Not valid JSON", systemImage: isValid ? "checkmark.seal" : "exclamationmark.triangle")
+            .font(.caption.weight(.medium))
+            .foregroundStyle(isValid ? Palette.success : Palette.warning)
+    }
+}
+
+/// A chat exported as a `.json` file.
+struct ChatJSONFile: Transferable {
+    let data: Data
+    let fileName: String
+
+    @MainActor
+    init(conversation: Conversation, modelName: String?) {
+        data = conversation.jsonTranscript(modelName: modelName)
+        let safeTitle = conversation.title.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>")).joined()
+        fileName = (safeTitle.isEmpty ? "Chat" : safeTitle) + ".json"
+    }
+
+    /// Written to a temporary file so the share sheet and Files show a real `.json` file name.
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: .json) { file in
+            let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appending(path: file.fileName)
+            try file.data.write(to: url)
+            return SentTransferredFile(url)
+        }
     }
 }
 

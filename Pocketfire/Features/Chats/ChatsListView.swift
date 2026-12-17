@@ -71,6 +71,11 @@ struct ChatsListView: View {
                         Menu {
                             Button("New chat", systemImage: "square.and.pencil") { startNewChat() }
                             Button("New temporary chat", systemImage: "timer") { startNewChat(ephemeral: true) }
+                            Menu("With persona", systemImage: "person.crop.circle") {
+                                ForEach(appModel.allPersonas) { persona in
+                                    Button(persona.name, systemImage: persona.symbol) { startNewChat(persona: persona) }
+                                }
+                            }
                         } label: {
                             Label("New chat", systemImage: "square.and.pencil")
                         } primaryAction: {
@@ -245,8 +250,14 @@ struct ChatsListView: View {
         }
     }
 
-    private func startNewChat(prompt: String? = nil, attachments: [Attachment] = [], ephemeral: Bool = false) {
+    private func startNewChat(
+        prompt: String? = nil, attachments: [Attachment] = [], ephemeral: Bool = false, persona: Persona? = nil
+    ) {
         let conversation = appModel.newConversation(ephemeral: ephemeral)
+        if let persona {
+            conversation.apply(persona)
+            conversation.title = persona.name
+        }
         conversation.pendingDraft = prompt
         conversation.pendingAttachments = attachments
         searchText = ""

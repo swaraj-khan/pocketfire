@@ -66,6 +66,11 @@ struct SettingsView: View {
                         }
                     }
                     NavigationLink {
+                        PersonasView()
+                    } label: {
+                        LabeledContent("Personas", value: "\(appModel.allPersonas.count)")
+                    }
+                    NavigationLink {
                         SystemPromptEditor(prompt: $systemPrompt)
                     } label: {
                         LabeledContent(

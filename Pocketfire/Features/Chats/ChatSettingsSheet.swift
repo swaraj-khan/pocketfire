@@ -5,6 +5,8 @@ import SwiftUI
 /// The values are saved with the chat and used by the MLX engine in Milestone 3.
 struct ChatSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var appModel
+    @State private var savedPersonaName: String?
     @AppStorage(Preferences.defaultSystemPromptKey) private var defaultSystemPrompt = Preferences.defaultSystemPrompt
     @Bindable var conversation: Conversation
 
@@ -18,11 +20,60 @@ struct ChatSettingsSheet: View {
         )
     }
 
+    private func saveAsPersona() {
+        var base = conversation.personaName ?? conversation.title
+        // "Tutor 2" → "Tutor", so the next copy is "Tutor 3", not "Tutor 2 2".
+        if let range = base.range(of: #" \d+$"#, options: .regularExpression) {
+            base.removeSubrange(range)
+        }
+        if base.trimmingCharacters(in: .whitespaces).isEmpty { base = "My persona" }
+        // Avoid two personas with the same name: "Tutor", "Tutor 2", …
+        let taken = Set(appModel.allPersonas.map(\.name))
+        var name = base
+        var number = 2
+        while taken.contains(name) {
+            name = "\(base) \(number)"
+            number += 1
+        }
+        let persona = Persona(
+            name: name,
+            systemPrompt: conversation.systemPrompt ?? defaultSystemPrompt,
+            modelID: conversation.modelID,
+            temperature: conversation.temperature,
+            maxTokens: conversation.maxTokens,
+            outputFormat: conversation.outputFormat
+        )
+        appModel.personas.append(persona)
+        conversation.personaName = persona.name
+        savedPersonaName = persona.name
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section("Title") {
                     TextField("Chat title", text: $conversation.title)
+                }
+
+                Section {
+                    Menu {
+                        ForEach(appModel.allPersonas) { persona in
+                            Button(persona.name, systemImage: persona.symbol) { conversation.apply(persona) }
+                        }
+                    } label: {
+                        LabeledContent("Persona", value: conversation.personaName ?? "None")
+                    }
+                    Button("Save these settings as a persona", systemImage: "square.and.arrow.down") {
+                        saveAsPersona()
+                    }
+                } header: {
+                    Text("Persona")
+                } footer: {
+                    if let savedPersonaName {
+                        Text("Saved as \u{201C}\(savedPersonaName)\u{201D}. Find it in Settings ▸ Personas.")
+                    } else {
+                        Text("A persona sets the prompt, model, temperature and reply format in one tap.")
+                    }
                 }
 
                 Section {
@@ -57,8 +108,13 @@ struct ChatSettingsSheet: View {
                         .accessibilityValue(conversation.temperature.formatted(.number.precision(.fractionLength(1))))
                     }
                     Picker("Max reply length", selection: $conversation.maxTokens) {
-                        ForEach(Self.maxTokenOptions, id: \.self) { tokens in
+                        ForEach(Array(Set(Self.maxTokenOptions + [conversation.maxTokens])).sorted(), id: \.self) { tokens in
                             Text("\(tokens) tokens").tag(tokens)
+                        }
+                    }
+                    Picker("Reply format", selection: $conversation.outputFormat) {
+                        ForEach(OutputFormat.allCases) { format in
+                            Text(format.title).tag(format)
                         }
                     }
                     Button("Reset to defaults") {
@@ -72,7 +128,7 @@ struct ChatSettingsSheet: View {
                 } header: {
                     Text("Generation")
                 } footer: {
-                    Text("Lower temperature gives focused, repeatable answers. Higher gives more varied ones.")
+                    Text("Lower temperature gives focused, repeatable answers. Higher gives more varied ones. JSON formats ask the model for JSON and check each reply.")
                 }
             }
             .tint(Palette.ember)
@@ -95,4 +151,5 @@ struct ChatSettingsSheet: View {
 
 #Preview("Chat settings") {
     ChatSettingsSheet(conversation: MockData.sampleConversations(modelID: nil)[0])
+        .environment(AppModel.preview())
 }
