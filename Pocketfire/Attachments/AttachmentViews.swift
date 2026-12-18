@@ -140,7 +140,7 @@ struct AttachmentThumbnail: View {
 // MARK: - Attach sheet
 
 enum AttachSource: Identifiable {
-    case camera, photos, files
+    case camera, scan, photos, files
     var id: Self { self }
 }
 
@@ -159,6 +159,9 @@ struct AttachSheet: View {
             HStack(spacing: 12) {
                 if cameraAvailable {
                     tile("Camera", symbol: "camera", source: .camera)
+                }
+                if DocumentScanner.isSupported {
+                    tile("Scan", symbol: "doc.viewfinder", source: .scan)
                 }
                 tile("Photos", symbol: "photo.on.rectangle", source: .photos)
                 tile("Files", symbol: "doc", source: .files)

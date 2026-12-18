@@ -20,6 +20,7 @@ struct ChatView: View {
     /// The picker chosen in the attach sheet, opened once the sheet has closed.
     @State private var pendingSource: AttachSource?
     @State private var showCamera = false
+    @State private var showScanner = false
     @State private var showPhotoPicker = false
     @State private var showFileImporter = false
     @State private var pickedPhotos: [PhotosPickerItem] = []
@@ -86,6 +87,13 @@ struct ChatView: View {
             .fullScreenCover(isPresented: $showCamera) {
                 CameraPicker { image in
                     addAttachment(kind: .image, name: "Photo") { try await AttachmentReader.readImage(image) }
+                }
+                .ignoresSafeArea()
+            }
+            .fullScreenCover(isPresented: $showScanner) {
+                DocumentScanner { pages in
+                    let name = "Scan \(Date.now.formatted(date: .abbreviated, time: .shortened))"
+                    addAttachment(kind: .document, name: name) { try await AttachmentReader.readScan(pages, name: name) }
                 }
                 .ignoresSafeArea()
             }
@@ -175,6 +183,9 @@ struct ChatView: View {
                 }
                 .padding(.top, 6)
             }
+            if !imagePresets.isEmpty {
+                imagePresetBar
+            }
             if !draftAttachments.isEmpty {
                 ScrollView(.horizontal) {
                     HStack(spacing: 10) {
@@ -192,6 +203,34 @@ struct ChatView: View {
         }
         .animation(.smooth(duration: 0.25), value: draftAttachments.map(\.id))
         .disabled(activeModel == nil)
+    }
+
+    /// One-tap prompts for attached photos, offered while the message box is empty.
+    private var imagePresets: [ImagePreset] {
+        guard draft.isEmpty, !isGenerating else { return [] }
+        let images = draftAttachments.filter { $0.kind == .image }
+        return ImagePreset.available(imageCount: images.count, canSee: activeModel?.has(.vision) ?? false)
+    }
+
+    private var imagePresetBar: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                ForEach(imagePresets) { preset in
+                    Button(preset.title, systemImage: preset.symbol) {
+                        draft = preset.prompt
+                        send()
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .accessibilityHint("Sends the photos with this request")
+                }
+            }
+            .padding(.top, 6)
+        }
+        .scrollIndicators(.hidden)
+        .disabled(!draftAttachments.allSatisfy { $0.attachment != nil })
     }
 
     /// Moves a prompt handed over by Shortcuts into the composer.
@@ -215,6 +254,7 @@ struct ChatView: View {
         pendingSource = nil
         switch source {
         case .camera: showCamera = true
+        case .scan: showScanner = true
         case .photos: showPhotoPicker = true
         case .files: showFileImporter = true
         }
