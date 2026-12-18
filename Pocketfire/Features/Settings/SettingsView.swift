@@ -127,6 +127,24 @@ struct SettingsView: View {
                         "Used by models",
                         value: ByteCountFormatter.string(fromByteCount: appModel.installedBytes, countStyle: .file)
                     )
+                    NavigationLink("Manage storage") { StorageManagerView() }
+                }
+
+                Section {
+                    NavigationLink {
+                        ModelCompareView()
+                    } label: {
+                        Label("Compare models", systemImage: "square.split.2x1")
+                    }
+                    NavigationLink {
+                        ToolPlaygroundView()
+                    } label: {
+                        Label("Tool calling", systemImage: "function")
+                    }
+                } header: {
+                    Text("Developer")
+                } footer: {
+                    Text("Tokenizer and chat template tools are on each downloaded model's page.")
                 }
 
                 Section {

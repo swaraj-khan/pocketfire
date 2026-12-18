@@ -34,6 +34,8 @@ enum ReplyEvent: Sendable {
 @MainActor
 protocol ReplyEngine: AnyObject {
     func reply(to request: ReplyRequest) -> AsyncThrowingStream<ReplyEvent, Error>
+    /// Answers the last user message with `tools` available; tool calls run on the iPhone.
+    func runTools(_ request: ReplyRequest, tools: [PlaygroundTool]) -> AsyncThrowingStream<ToolRunEvent, Error>
     /// Frees the loaded model's memory (e.g. after it's deleted).
     func unload()
 }
@@ -87,6 +89,46 @@ final class StubReplyEngine: ReplyEngine {
                     let seconds = (ContinuousClock.now - start) / .seconds(1)
                     let count = min(words.count, request.maxTokens)
                     continuation.yield(.finished(tokensPerSecond: seconds > 0 ? Double(count) / seconds : nil, tokenCount: count))
+                    continuation.finish()
+                } catch {
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// Pretends to call the tool that best matches the prompt, so the playground can be tried here.
+    func runTools(_ request: ReplyRequest, tools: [PlaygroundTool]) -> AsyncThrowingStream<ToolRunEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task {
+                do {
+                    let prompt = request.messages.last { $0.role == .user }?.text.lowercased() ?? ""
+                    try await Task.sleep(for: .milliseconds(300))
+                    let tool = tools.first { tool in
+                        tool.name.split(separator: "_").contains { $0.count > 3 && prompt.contains($0) }
+                    } ?? (prompt.contains(where: \.isNumber) ? tools.first { $0.name == "calculate" } : nil)
+                    var answer = "I can answer that without a tool."
+                    if let tool {
+                        // "17.5% of 2,340" → "17.5% * 2340".
+                        let digits = prompt.replacingOccurrences(of: " of ", with: " * ")
+                            .filter { $0.isNumber || "+-*/().% ".contains($0) }
+                            .trimmingCharacters(in: .whitespaces)
+                        let arguments = tool.parameters.first.map {
+                            "{\"\($0.name)\": \"\($0.name == "expression" ? digits : prompt)\"}"
+                        } ?? "{}"
+                        continuation.yield(.toolCall(name: tool.name, arguments: arguments))
+                        let result = await tool.run(arguments)
+                        continuation.yield(.toolResult(name: tool.name, result: result))
+                        answer = "Using \(tool.name), I found: \(result)"
+                    }
+                    var text = ""
+                    for word in answer.split(separator: " ") {
+                        try await Task.sleep(for: .milliseconds(40))
+                        text += (text.isEmpty ? "" : " ") + word
+                        continuation.yield(.text(text))
+                    }
+                    continuation.yield(.finished(tokensPerSecond: nil))
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)

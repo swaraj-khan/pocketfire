@@ -49,9 +49,25 @@ struct RepoInspection: Equatable {
     /// Same model at other quantizations, from mlx-community.
     var variants: [HubModelSummary]
 
-    /// Loads the repo's details, file list and config, and checks the architecture.
+    /// Recent inspections, so going back and forth between search results and variants doesn't
+    /// fetch the same repo details and config again.
+    @MainActor private static var cache: [String: (inspection: RepoInspection, loadedAt: Date)] = [:]
+    private static let cacheLifetime: TimeInterval = 10 * 60
+
+    /// Loads the repo's details, file list and config, and checks the architecture. Results are reused
+    /// for 10 minutes.
     @MainActor
     static func load(repo: String, appModel: AppModel) async throws -> RepoInspection {
+        if let cached = cache[repo], Date.now.timeIntervalSince(cached.loadedAt) < cacheLifetime {
+            return cached.inspection
+        }
+        let inspection = try await fetch(repo: repo, appModel: appModel)
+        cache[repo] = (inspection, .now)
+        return inspection
+    }
+
+    @MainActor
+    private static func fetch(repo: String, appModel: AppModel) async throws -> RepoInspection {
         try NetworkPolicy.ensureAllowed()
         let client = HuggingFaceClient()
         let token = appModel.huggingFace.token

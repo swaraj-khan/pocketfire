@@ -260,6 +260,22 @@ struct FileChecksumTests {
     }
 }
 
+@Suite("Files needed to run")
+struct ModelFilesNeededTests {
+    @Test func weightsTokenizerAndConfigsAreNeeded() {
+        for name in ["model.safetensors", "model-00001-of-00002.safetensors", "config.json", "tokenizer.json",
+                     "tokenizer_config.json", "chat_template.jinja", "merges.txt", "preprocessor_config.json"] {
+            #expect(ModelFiles.isNeededToRun(name), "\(name)")
+        }
+    }
+
+    @Test func extrasAreOptional() {
+        for name in ["README.md", "LICENSE.txt", "configuration.json", "notes.txt"] {
+            #expect(!ModelFiles.isNeededToRun(name), "\(name)")
+        }
+    }
+}
+
 @Suite("Thinking filter")
 struct ThinkingFilterTests {
     @Test func passesPlainAnswersThrough() {

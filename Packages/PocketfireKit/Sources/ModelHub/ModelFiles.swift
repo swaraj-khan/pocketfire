@@ -56,6 +56,21 @@ public enum ModelFiles {
         }
     }
 
+    /// Whether a downloaded file is needed to load and run the model. Others (model cards, licenses,
+    /// unused configs) can be deleted to save space.
+    public static func isNeededToRun(_ fileName: String) -> Bool {
+        let name = fileName.lowercased()
+        if name.hasSuffix(".safetensors") || name.hasSuffix(".tiktoken") || name.hasSuffix(".jinja") { return true }
+        let needed: Set<String> = [
+            "config.json", "model.safetensors.index.json", "generation_config.json",
+            "tokenizer.json", "tokenizer_config.json", "tokenizer.model", "special_tokens_map.json",
+            "added_tokens.json", "vocab.json", "vocab.txt", "merges.txt", "chat_template.json",
+            "preprocessor_config.json", "processor_config.json", "video_preprocessor_config.json",
+            "adapter_config.json",
+        ]
+        return needed.contains(name)
+    }
+
     public static func downloadURL(repo: String, path: String, revision: String = "main") -> URL {
         URL(string: "https://\(HuggingFaceClient.host)/\(repo)/resolve/\(revision)/")!
             .appending(path: path)

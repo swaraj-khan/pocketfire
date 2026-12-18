@@ -113,6 +113,71 @@ final class MLXReplyEngine: ReplyEngine {
         }
     }
 
+    func runTools(_ request: ReplyRequest, tools: [PlaygroundTool]) -> AsyncThrowingStream<ToolRunEvent, Error> {
+        AsyncThrowingStream { continuation in
+            let task = Task { @MainActor in
+                self.isGenerating = true
+                defer { self.isGenerating = false }
+                do {
+                    let container = try await self.loadIfNeeded(request) { continuation.yield(.loadingModel) }
+                    self.templateOverride.template = ChatTemplateStore.template(for: request.modelID)
+                    let (history, prompt) = request.trimmedHistory()
+                    let toolsByName = Dictionary(tools.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+                    let session = ChatSession(
+                        container,
+                        history: [.system(request.systemPrompt)] + history.map { Self.chatMessage(role: $0.role, text: $0.text) },
+                        generateParameters: GenerateParameters(
+                            maxTokens: request.maxTokens,
+                            temperature: Float(request.temperature),
+                            topP: Float(request.topP),
+                            topK: 20
+                        ),
+                        additionalContext: ReplyRequest.templateContext,
+                        tools: tools.map(\.spec),
+                        // Runs each call the model makes and hands the result back; the session then
+                        // continues generating with the result in context.
+                        toolDispatch: { call in
+                            let arguments = Self.json(call.function.arguments)
+                            continuation.yield(.toolCall(name: call.function.name, arguments: arguments))
+                            let result = await toolsByName[call.function.name]?.run(arguments)
+                                ?? "Error: there's no tool called \(call.function.name)."
+                            continuation.yield(.toolResult(name: call.function.name, result: result))
+                            return result
+                        }
+                    )
+                    var filter = ThinkingFilter()
+                    var tokensPerSecond: Double?
+                    for try await generation in session.streamDetails(to: prompt) {
+                        switch generation {
+                        case .chunk(let chunk):
+                            continuation.yield(.text(filter.append(chunk)))
+                        case .info(let info):
+                            if info.generateTime > 0 {
+                                tokensPerSecond = Double(info.generationTokenCount) / info.generateTime
+                            }
+                        default:
+                            break
+                        }
+                    }
+                    continuation.yield(.finished(tokensPerSecond: tokensPerSecond))
+                    continuation.finish()
+                } catch {
+                    self.logger.error("Tool run failed: \(String(describing: error), privacy: .public)")
+                    continuation.finish(throwing: error)
+                }
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// A tool call's arguments as compact JSON, for display and for the tool itself.
+    private nonisolated static func json(_ arguments: [String: JSONValue]) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        guard let data = try? encoder.encode(arguments) else { return "{}" }
+        return String(decoding: data, as: UTF8.self)
+    }
+
     private func loadIfNeeded(_ request: ReplyRequest, onLoading: () -> Void) async throws -> ModelContainer {
         if let container, loadedModelID == request.modelID { return container }
 

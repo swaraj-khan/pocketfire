@@ -264,8 +264,9 @@ final class AppModel {
     }
 
     /// Total bytes on disk used by downloaded models.
+    /// Space downloaded models take on disk (the catalog's size in previews, where nothing is downloaded).
     var installedBytes: Int64 {
-        installedModels.reduce(0) { $0 + $1.sizeBytes }
+        installedModels.reduce(0) { $0 + (persistsState ? modelStore.sizeOnDisk(modelID: $1.id) : $1.sizeBytes) }
     }
 
     func needsLicenseAcceptance(_ model: CatalogModel) -> Bool {
@@ -427,6 +428,18 @@ final class AppModel {
                 ? (messages.last { $0.role == .user }?.attachments.compactMap(\.imageURL) ?? [])
                 : []
         )
+    }
+
+    /// A one-off request outside any chat (model comparison, tool playground), with default settings.
+    func scratchRequest(prompt: String, model: CatalogModel, systemPrompt: String = Preferences.defaultSystemPrompt) -> ReplyRequest {
+        let scratch = Conversation(messages: [ChatMessage(role: .user, text: prompt)], isEphemeral: true)
+        return replyRequest(for: scratch, model: model, systemPrompt: SystemPrompt.render(systemPrompt))
+    }
+
+    /// Deletes an optional file (model card, unused config) from a downloaded model.
+    func deleteFile(named name: String, of model: CatalogModel) throws {
+        try modelStore.deleteFile(named: name, modelID: model.id)
+        refreshDiskSpace()
     }
 
     // MARK: Chats

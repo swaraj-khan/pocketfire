@@ -170,11 +170,52 @@ final class ModelStore {
         try? FileManager.default.removeItem(at: partialFolder(for: modelID))
     }
 
+    /// A file in a downloaded model's folder.
+    struct StoredFile: Identifiable, Hashable, Sendable {
+        var id: String { name }
+        let name: String
+        let bytes: Int64
+        /// Needed to load the model; deleting it would break the model.
+        let isNeeded: Bool
+    }
+
+    /// The files of a downloaded model, largest first.
+    func files(for modelID: String) -> [StoredFile] {
+        let folder = folder(for: modelID)
+        let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .isRegularFileKey]
+        guard let urls = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: keys)
+        else { return [] }
+        return urls.compactMap { url -> StoredFile? in
+            let name = url.lastPathComponent
+            guard name != Self.marker, (try? url.resourceValues(forKeys: Set(keys)))?.isRegularFile == true else { return nil }
+            let bytes = Int64((try? url.resourceValues(forKeys: Set(keys)))?.totalFileAllocatedSize ?? 0)
+            return StoredFile(name: name, bytes: bytes, isNeeded: ModelFiles.isNeededToRun(name))
+        }
+        .sorted { $0.bytes > $1.bytes }
+    }
+
+    /// Deletes one optional file from a downloaded model. Files the model needs can't be deleted.
+    func deleteFile(named name: String, modelID: String) throws {
+        guard !ModelFiles.isNeededToRun(name), name != Self.marker, !name.contains("/") else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
+        try FileManager.default.removeItem(at: folder(for: modelID).appending(path: name))
+    }
+
+    /// Bytes kept by a stopped download that can be resumed.
+    func partialDownloadBytes(modelID: String) -> Int64 {
+        Self.allocatedSize(of: partialFolder(for: modelID))
+    }
+
     /// Bytes on disk for a downloaded model.
     func sizeOnDisk(modelID: String) -> Int64 {
+        Self.allocatedSize(of: folder(for: modelID))
+    }
+
+    private static func allocatedSize(of folder: URL) -> Int64 {
         let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey]
         guard let enumerator = FileManager.default.enumerator(
-            at: folder(for: modelID), includingPropertiesForKeys: Array(keys)
+            at: folder, includingPropertiesForKeys: Array(keys)
         ) else { return 0 }
         var total: Int64 = 0
         for case let url as URL in enumerator {

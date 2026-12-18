@@ -259,6 +259,12 @@ struct ModelDetailView: View {
             }
             Divider()
             NavigationLink {
+                ModelFilesView(model: model)
+            } label: {
+                toolRow("Files", detail: "See what's stored and remove extras", icon: "folder")
+            }
+            Divider()
+            NavigationLink {
                 ChatTemplateEditorView(model: model)
             } label: {
                 toolRow(
