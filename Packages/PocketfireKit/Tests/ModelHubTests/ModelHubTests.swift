@@ -284,3 +284,94 @@ struct ThinkingFilterTests {
         #expect(filter.append("<think>\n\n</think>\n\nHello") == "Hello")
     }
 }
+
+@Suite("Hub models")
+struct HubModelTests {
+    @Test func parsesRepoReferences() {
+        #expect(RepoReference.parse("mlx-community/Qwen3-1.7B-4bit") == "mlx-community/Qwen3-1.7B-4bit")
+        #expect(RepoReference.parse("https://huggingface.co/mlx-community/Qwen3-1.7B-4bit/tree/main") == "mlx-community/Qwen3-1.7B-4bit")
+        #expect(RepoReference.parse("  https://hf.co/mlx-community/gemma-3-1b-it-4bit  ") == "mlx-community/gemma-3-1b-it-4bit")
+        #expect(RepoReference.parse("https://huggingface.co/models/org/name") == "org/name")
+        #expect(RepoReference.parse("https://example.com/org/name") == nil)
+        #expect(RepoReference.parse("just-a-name") == nil)
+        #expect(RepoReference.parse("org/../etc") == nil)
+        #expect(RepoReference.parse("") == nil)
+    }
+
+    @Test func groupsVariants() {
+        #expect(ModelVariants.baseName(of: "Qwen3-1.7B-4bit") == "Qwen3-1.7B")
+        #expect(ModelVariants.baseName(of: "Llama-3.2-1B-Instruct-bf16") == "Llama-3.2-1B-Instruct")
+        #expect(ModelVariants.baseName(of: "SmolLM2") == "SmolLM2")
+        #expect(ModelVariants.quantizationLabel(ofName: "Qwen3-1.7B-8bit") == "8-bit")
+        #expect(ModelVariants.quantizationLabel(ofName: "Qwen3-1.7B-bf16") == "BF16")
+        #expect(ModelVariants.quantizationLabel(ofName: "gpt-oss-20b-MXFP4") == "4-bit (MXFP4)")
+        #expect(ModelVariants.quantizationLabel(ofName: "Qwen3-1.7B") == nil)
+        #expect(ModelVariants.quantizationLabel(ofName: "Qwen3-1.7B-4bit-DWQ-053125") == "4-bit (DWQ)")
+        #expect(ModelVariants.baseName(of: "Qwen3-1.7B-4bit-DWQ-053125") == "Qwen3-1.7B")
+        #expect(ModelVariants.baseName(of: "Qwen3-1.7B-MLX-MXFP4") == "Qwen3-1.7B")
+        #expect(ModelVariants.quantizationLabel(ofName: "Qwen3-1.7B-MLX-MXFP4") == "4-bit (MXFP4)")
+        #expect(ModelVariants.baseName(of: "Qwen3-4bit") == "Qwen3")
+        let results = ["mlx-community/Qwen3-1.7B-4bit", "mlx-community/Qwen3-1.7B-8bit", "mlx-community/Qwen3-1.7B-bf16",
+                       "mlx-community/Qwen3-17B-4bit", "other/Qwen3-1.7B-8bit", "mlx-community/Qwen3-1.7B-MLX-MXFP4",
+                       "mlx-community/Qwen3-1.7B"].map { HubModelSummary(id: $0) }
+        #expect(ModelVariants.siblings(of: "mlx-community/Qwen3-1.7B-4bit", in: results).map(\.id)
+            == ["mlx-community/Qwen3-1.7B-8bit", "mlx-community/Qwen3-1.7B-bf16", "mlx-community/Qwen3-1.7B-MLX-MXFP4"])
+    }
+
+    @Test func readsTextConfig() throws {
+        let json = #"""
+        {"model_type": "qwen3", "hidden_size": 2048, "num_attention_heads": 16, "num_key_value_heads": 8,
+         "head_dim": 128, "num_hidden_layers": 28, "max_position_embeddings": 40960,
+         "quantization": {"group_size": 64, "bits": 4}}
+        """#
+        let config = try ModelConfigSummary.parse(Data(json.utf8))
+        #expect(config.modelType == "qwen3")
+        #expect(!config.hasVision)
+        #expect(config.quantizationLabel == "4-bit")
+        #expect(config.contextLength == 40960)
+        // 2 (K and V) × 28 layers × 8 heads × 128 dims × 2 bytes per token.
+        #expect(config.kvCacheBytes(tokens: 1) == 114_688)
+        #expect(ModelConfigSummary.formatParameters(config.estimatedParameters(weightsBytes: 960_000_000)) == "1.7B")
+    }
+
+    @Test func readsVisionConfig() throws {
+        let json = #"""
+        {"model_type": "gemma3", "vision_config": {"hidden_size": 1152},
+         "text_config": {"model_type": "gemma3_text", "num_hidden_layers": 26, "num_key_value_heads": 1,
+                         "head_dim": 256, "max_position_embeddings": 32768}}
+        """#
+        let config = try ModelConfigSummary.parse(Data(json.utf8))
+        #expect(config.hasVision)
+        #expect(config.textModelType == "gemma3_text")
+        #expect(config.contextLength == 32768)
+        #expect(config.quantizationLabel == "16-bit")
+        #expect(throws: ModelConfigSummary.ParseError.self) { try ModelConfigSummary.parse(Data(#"{"a": 1}"#.utf8)) }
+    }
+
+    @Test func decodesGatingAndFlagsUncensored() throws {
+        let gated = try JSONDecoder().decode(HubModelInfo.self, from: Data(#"{"id": "a/b", "gated": "manual", "cardData": {"license": "gemma"}}"#.utf8))
+        #expect(gated.isGated && gated.license == "gemma")
+        let open = try JSONDecoder().decode(HubModelInfo.self, from: Data(#"{"id": "a/b", "gated": false, "tags": ["mlx"]}"#.utf8))
+        #expect(!open.isGated && !open.looksUncensored)
+        #expect(HubModelSummary(id: "mlx-community/Llama-3-8B-abliterated-4bit").looksUncensored)
+        #expect(!HubModelSummary(id: "a/tts", tags: ["mlx-audio"], pipelineTag: "text-to-speech").isChatModel)
+        #expect(HubModelSummary(id: "a/vlm", pipelineTag: "image-text-to-text").isChatModel)
+        #expect(HubModelSummary(id: "a/llm").isChatModel)
+    }
+
+    @Test func buildsModelFromHub() {
+        let config = ModelConfigSummary(modelType: "qwen3", quantizationBits: 4, contextLength: 40960)
+        let files = [RepoFile(path: "model.safetensors", size: 900_000_000), RepoFile(path: "config.json", size: 1_000)]
+        let model = CatalogModel.fromHub(
+            repo: "mlx-community/Qwen3-1.7B-4bit", info: HubModelInfo(id: "x", isGated: true, license: "apache-2.0"),
+            config: config, files: files
+        )
+        #expect(model.name == "Qwen3 1.7B · 4-bit")
+        #expect(model.parameters == "1.7B")
+        #expect(model.quantization == "4-bit")
+        #expect(model.sizeBytes == 900_001_000)
+        #expect(model.requiresLicenseAcceptance)
+        #expect(model.contextLength == 40960)
+        #expect(model.capabilities == [.text])
+    }
+}

@@ -51,7 +51,12 @@ final class AppModel {
     /// contexts doesn't fit in an iPhone app's memory budget. The MLX engine should use the same cap.
     static let maxOnDeviceContextTokens = 8_192
 
-    let catalog: Catalog
+    /// The curated catalog plus models the user added from Hugging Face. Use for lookups.
+    private(set) var catalog: Catalog
+    /// The curated catalog only, shown as staff picks.
+    let curatedCatalog: Catalog
+    /// Models added from Hugging Face search or a pasted link.
+    private(set) var customModels: [CatalogModel] = []
     let device: DeviceProfile
 
     var selectedTab: AppTab = .chats
@@ -87,6 +92,7 @@ final class AppModel {
         persistsState: Bool = false
     ) {
         self.catalog = catalog
+        self.curatedCatalog = catalog
         self.device = device
         self.conversations = conversations
         self.documents = documents
@@ -124,11 +130,14 @@ final class AppModel {
     // MARK: Persistence
 
     private func restore() {
+        let saved = StateStore.load()
+        // Added models must be known before checking what's installed.
+        setCustomModels(saved?.customModels ?? [])
         // What's actually on disk decides which models are installed.
         for model in catalog.models where modelStore.isInstalled(model.id) {
             installStates[model.id] = .installed
         }
-        guard let state = StateStore.load() else {
+        guard let state = saved else {
             defaultModelID = installedModels.first?.id
             return
         }
@@ -178,7 +187,8 @@ final class AppModel {
             defaultModelID: defaultModelID,
             acceptedLicenses: acceptedLicenses.sorted(),
             personas: personas,
-            documents: documents
+            documents: documents,
+            customModels: customModels
         )
     }
 
@@ -344,6 +354,39 @@ final class AppModel {
         guard persistsState, state(for: model) == .notInstalled else { return }
         modelStore.discardPartialDownload(model.id)
         refreshDiskSpace()
+    }
+
+    // MARK: Added models
+
+    /// True for models from the curated catalog; false for ones added from Hugging Face.
+    func isCurated(_ model: CatalogModel) -> Bool {
+        curatedCatalog.model(id: model.id) != nil
+    }
+
+    func isAdded(_ model: CatalogModel) -> Bool {
+        catalog.model(id: model.id) != nil
+    }
+
+    /// Remembers a model found on Hugging Face, so it can be downloaded and used like a curated one.
+    func addCustomModel(_ model: CatalogModel) {
+        guard !isAdded(model) else { return }
+        setCustomModels(customModels + [model])
+    }
+
+    /// Forgets an added model that isn't downloaded.
+    func removeCustomModel(_ model: CatalogModel) {
+        guard !isCurated(model), state(for: model) == .notInstalled else { return }
+        discardPartialDownload(model)
+        setCustomModels(customModels.filter { $0.id != model.id })
+    }
+
+    private func setCustomModels(_ models: [CatalogModel]) {
+        // A curated entry wins over an added copy of the same repo.
+        customModels = models.filter { curatedCatalog.model(id: $0.id) == nil }
+        catalog = Catalog(
+            version: curatedCatalog.version, updated: curatedCatalog.updated,
+            models: curatedCatalog.models + customModels, embedders: curatedCatalog.embedders
+        )
     }
 
     func delete(_ model: CatalogModel) {

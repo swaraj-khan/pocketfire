@@ -21,6 +21,7 @@
 		390C1A356362E5478EE210C0 /* PrivacyPolicy.md in Resources */ = {isa = PBXBuildFile; fileRef = 3848008EAAFEF40B397AF1B5 /* PrivacyPolicy.md */; };
 		42610C95812AB0254524666D /* ScreenTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 194927108BDD3A58AFBB186A /* ScreenTranslator.swift */; };
 		46CF57AE112F461873E3FFDE /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = FC0BE977149E661866202FCC /* MLXLLM */; };
+		570A40F699C53EB47DFD42C7 /* HubViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F9B5AFEC933B2CE7628455 /* HubViews.swift */; };
 		5F9E39F1D6A08AF46ED3F606 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 6E65254C73F3FE464689D426 /* Tokenizers */; };
 		5FEB7521D91CAACF6A19AB21 /* Persona.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B1A0E5AF83830FAB317F79 /* Persona.swift */; };
 		6CDBB52A43413960DFA0373C /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6155D5C62FFFF93E18074D71 /* Persistence.swift */; };
@@ -38,6 +39,7 @@
 		A3E1FDB7B95F8175F10B5130 /* TranslationSnippetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37C89402A12EFA38C126E6D /* TranslationSnippetView.swift */; };
 		A4C269FE0BF520F9962CC728 /* PersonasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB42D3B8CD3D5615F4DAAF17 /* PersonasView.swift */; };
 		A7B028D33A7C049AE2BA84CC /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 01A9C3DF2AA84D4101640CC6 /* PrivacyInfo.xcprivacy */; };
+		A80E3CC1E399EF300629B297 /* ModelSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = E534419140D795F7E5DB9A3C /* ModelSupport.swift */; };
 		A9AA001805F4655591263A0D /* BenchmarkView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C163337F731D4139553A468D /* BenchmarkView.swift */; };
 		AAFA7E94C24132F8D3216BCB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7EA29B449EBA09D974EEEEB4 /* Assets.xcassets */; };
 		ABC997DCDBC87B17B733D94E /* ModelHub in Frameworks */ = {isa = PBXBuildFile; productRef = 9AF409254C699D0BF071DFD6 /* ModelHub */; };
@@ -69,6 +71,7 @@
 		1FFE85355850C51BC7B7E5D4 /* ChatSettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatSettingsSheet.swift; sourceTree = "<group>"; };
 		29E3C88F182C62C04AF2FC47 /* BackgroundDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundDownloader.swift; sourceTree = "<group>"; };
 		2EDD1B42E42816BFCE5A642B /* HuggingFaceTokenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HuggingFaceTokenView.swift; sourceTree = "<group>"; };
+		33F9B5AFEC933B2CE7628455 /* HubViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HubViews.swift; sourceTree = "<group>"; };
 		345D8DE63FF62C05D0E48185 /* TranslateSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslateSetupView.swift; sourceTree = "<group>"; };
 		3848008EAAFEF40B397AF1B5 /* PrivacyPolicy.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PrivacyPolicy.md; sourceTree = "<group>"; };
 		5418CE2D9FBEF0F80A6E3022 /* TranslateIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslateIntents.swift; sourceTree = "<group>"; };
@@ -97,6 +100,7 @@
 		C9762F1A788E61E0E3413CB9 /* Intents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Intents.swift; sourceTree = "<group>"; };
 		CB549E71D6A1EFDE038EDE23 /* Pocketfire.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pocketfire.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D3B1A0E5AF83830FAB317F79 /* Persona.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Persona.swift; sourceTree = "<group>"; };
+		E534419140D795F7E5DB9A3C /* ModelSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelSupport.swift; sourceTree = "<group>"; };
 		E6EF1A70566E80B8E42C3E43 /* ModelsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelsView.swift; sourceTree = "<group>"; };
 		E9B47926D7A287416B8DC961 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		EAB17B2803456CBF3C926E6D /* AboutScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutScreens.swift; sourceTree = "<group>"; };
@@ -224,6 +228,7 @@
 		776907921303A3B2849D1433 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				33F9B5AFEC933B2CE7628455 /* HubViews.swift */,
 				18F979CED88A3B5B18720D86 /* ModelDetailView.swift */,
 				E6EF1A70566E80B8E42C3E43 /* ModelsView.swift */,
 			);
@@ -273,6 +278,7 @@
 				29E3C88F182C62C04AF2FC47 /* BackgroundDownloader.swift */,
 				0275290293683ADB4FE2A380 /* MLXReplyEngine.swift */,
 				6D2D05E1D1F503D0B562CD78 /* ModelStore.swift */,
+				E534419140D795F7E5DB9A3C /* ModelSupport.swift */,
 				1D9A85D0E2B126E0C39F68BD /* ReplyEngine.swift */,
 				7A0031043C097CFA094481B9 /* TokenizerBridge.swift */,
 			);
@@ -413,6 +419,7 @@
 				1015EF40D3B9D2FE06D56045 /* ChatsListView.swift in Sources */,
 				E5B1D8C5E7E3AC4F02447F29 /* DemoMode.swift in Sources */,
 				0243FFDC9A787C699C3F9B50 /* DeviceHealth.swift in Sources */,
+				570A40F699C53EB47DFD42C7 /* HubViews.swift in Sources */,
 				9501D3364A7977636EB0A59A /* HuggingFaceAccount.swift in Sources */,
 				D62556DDF8BE3BCE8EA61D8C /* HuggingFaceTokenView.swift in Sources */,
 				8E0499C6E81D45553A308E6B /* Intents.swift in Sources */,
@@ -421,6 +428,7 @@
 				80107E992E549E65135FBE78 /* MockData.swift in Sources */,
 				8E413CAD16499AF63D11F5F2 /* ModelDetailView.swift in Sources */,
 				8B0060390730B9C924740A0E /* ModelStore.swift in Sources */,
+				A80E3CC1E399EF300629B297 /* ModelSupport.swift in Sources */,
 				FF120430D601488697705617 /* ModelsView.swift in Sources */,
 				08D47D0655E6CC396A9E0500 /* NetworkPolicy.swift in Sources */,
 				D968014ED88A6F28FA826520 /* OnboardingView.swift in Sources */,

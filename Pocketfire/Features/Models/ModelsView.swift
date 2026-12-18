@@ -14,6 +14,8 @@ struct ModelsView: View {
     @State private var searchText = ""
     @State private var requiredCapabilities: Set<ModelCapability> = []
     @State private var fitsDeviceOnly = false
+    @State private var path = NavigationPath()
+    @State private var showAddModel = false
 
     private var hasActiveFilters: Bool { !requiredCapabilities.isEmpty || fitsDeviceOnly }
 
@@ -25,7 +27,7 @@ struct ModelsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 12) {
                     Picker("Section", selection: $segment) {
@@ -36,7 +38,12 @@ struct ModelsView: View {
 
                     switch segment {
                     case .installed: installedContent
-                    case .discover: discoverContent
+                    case .discover:
+                        discoverContent
+                        addedModelsSection
+                        if !searchText.trimmingCharacters(in: .whitespaces).isEmpty {
+                            HubSearchSection(query: searchText)
+                        }
                     }
                 }
                 .padding(.horizontal, Metrics.padding)
@@ -47,6 +54,17 @@ struct ModelsView: View {
             .searchable(text: $searchText, prompt: "Search models")
             .navigationDestination(for: CatalogModel.self) { model in
                 ModelDetailView(model: model)
+            }
+            .navigationDestination(for: HubRoute.self) { route in
+                HubModelView(repo: route.repo)
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Add from Hugging Face", systemImage: "plus") { showAddModel = true }
+                }
+            }
+            .sheet(isPresented: $showAddModel) {
+                AddModelSheet { repo in path.append(HubRoute(repo: repo)) }
             }
         }
     }
@@ -81,7 +99,7 @@ struct ModelsView: View {
 
     @ViewBuilder
     private var discoverContent: some View {
-        let groups = appModel.catalog.grouped(
+        let groups = appModel.curatedCatalog.grouped(
             matching: searchText,
             requiring: requiredCapabilities,
             fittingOn: fitsDeviceOnly ? appModel.device : nil
@@ -99,7 +117,10 @@ struct ModelsView: View {
                 }
                 .padding(.top, 24)
             } else {
-                ContentUnavailableView.search(text: searchText)
+                // Hugging Face results follow, so a full-screen "no results" would be misleading.
+                Text("No staff picks match \u{201C}\(searchText)\u{201D}.")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.textSecondary)
             }
         } else {
             Text("Staff picks · fit estimated for \(appModel.device.formattedMemory) of memory")
@@ -113,6 +134,20 @@ struct ModelsView: View {
                     .accessibilityAddTraits(.isHeader)
                 ForEach(group.models) { modelLink($0) }
             }
+        }
+    }
+
+    /// Models added from Hugging Face that aren't downloaded yet, so they can be found again or removed.
+    @ViewBuilder
+    private var addedModelsSection: some View {
+        let added = appModel.customModels.filter { appModel.state(for: $0) == .notInstalled && matchesSearch($0) }
+        if !added.isEmpty {
+            Text("Added by you")
+                .font(.pocketfireHeadline)
+                .foregroundStyle(Palette.textPrimary)
+                .padding(.top, 12)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(added) { modelLink($0) }
         }
     }
 

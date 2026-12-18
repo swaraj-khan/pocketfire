@@ -38,7 +38,7 @@ public struct HuggingFaceClient: Sendable {
     public static let tokenSettingsURL = URL(string: "https://huggingface.co/settings/tokens")!
 
     let session: URLSession
-    private let baseURL: URL
+    let baseURL: URL
 
     public init(session: URLSession = .shared, baseURL: URL = URL(string: "https://huggingface.co")!) {
         self.session = session

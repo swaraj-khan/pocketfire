@@ -1,4 +1,5 @@
 import Foundation
+import ModelHub
 import OSLog
 
 /// Everything Pocketfire saves between launches. A JSON stand-in until SwiftData arrives in Milestone 3.
@@ -11,6 +12,8 @@ struct PersistedState: Codable, Sendable {
     var personas: [Persona]?
     /// Library documents. Optional so state saved before the Library worked still loads.
     var documents: [Attachment]?
+    /// Models the user added from Hugging Face (outside the curated catalog). Optional for older saves.
+    var customModels: [CatalogModel]?
 }
 
 /// A value copy of `Conversation` that can be encoded.
