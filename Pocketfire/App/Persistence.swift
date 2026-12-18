@@ -27,6 +27,7 @@ struct ConversationSnapshot: Codable, Sendable {
     var systemPrompt: String?
     var temperature: Double?
     var maxTokens: Int?
+    var topP: Double?
     /// Optional so chats saved before chat locks existed still load.
     var isLocked: Bool?
     var outputFormat: OutputFormat?
@@ -49,6 +50,7 @@ extension Conversation {
             isLocked: snapshot.isLocked ?? false
         )
         outputFormat = snapshot.outputFormat ?? .text
+        topP = snapshot.topP ?? Conversation.defaultTopP
         personaName = snapshot.personaName
     }
 
@@ -56,6 +58,7 @@ extension Conversation {
         ConversationSnapshot(
             id: id, title: title, modelID: modelID, messages: messages, pinned: pinned,
             updatedAt: updatedAt, systemPrompt: systemPrompt, temperature: temperature, maxTokens: maxTokens,
+            topP: topP == Conversation.defaultTopP ? nil : topP,
             isLocked: isLocked ? true : nil,
             outputFormat: outputFormat == .text ? nil : outputFormat,
             personaName: personaName

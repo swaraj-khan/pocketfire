@@ -95,7 +95,7 @@ struct ChatSettingsSheet: View {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
                         LabeledContent("Temperature") {
-                            Text(conversation.temperature, format: .number.precision(.fractionLength(1)))
+                            Text(conversation.temperature, format: .number.precision(.fractionLength(2)))
                                 .font(.pocketfireStat)
                         }
                         Slider(value: $conversation.temperature, in: 0...2, step: 0.1) {
@@ -106,6 +106,20 @@ struct ChatSettingsSheet: View {
                             Text("Creative").font(.caption2)
                         }
                         .accessibilityValue(conversation.temperature.formatted(.number.precision(.fractionLength(1))))
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        LabeledContent("Top-p") {
+                            Text(conversation.topP, format: .number.precision(.fractionLength(2)))
+                                .font(.pocketfireStat)
+                        }
+                        Slider(value: $conversation.topP, in: 0.05...1, step: 0.05) {
+                            Text("Top-p")
+                        } minimumValueLabel: {
+                            Text("Narrow").font(.caption2)
+                        } maximumValueLabel: {
+                            Text("Wide").font(.caption2)
+                        }
+                        .accessibilityValue(conversation.topP.formatted(.number.precision(.fractionLength(2))))
                     }
                     Picker("Max reply length", selection: $conversation.maxTokens) {
                         ForEach(Array(Set(Self.maxTokenOptions + [conversation.maxTokens])).sorted(), id: \.self) { tokens in
@@ -120,15 +134,17 @@ struct ChatSettingsSheet: View {
                     Button("Reset to defaults") {
                         conversation.temperature = Conversation.defaultTemperature
                         conversation.maxTokens = Conversation.defaultMaxTokens
+                        conversation.topP = Conversation.defaultTopP
                     }
                     .disabled(
                         conversation.temperature == Conversation.defaultTemperature
                             && conversation.maxTokens == Conversation.defaultMaxTokens
+                            && conversation.topP == Conversation.defaultTopP
                     )
                 } header: {
                     Text("Generation")
                 } footer: {
-                    Text("Lower temperature gives focused, repeatable answers. Higher gives more varied ones. JSON formats ask the model for JSON and check each reply.")
+                    Text("Lower temperature gives focused, repeatable answers. Higher gives more varied ones. Top-p limits each word to the most likely choices: lower stays on topic, higher allows surprises. JSON formats ask the model for JSON and check each reply.")
                 }
             }
             .tint(Palette.ember)

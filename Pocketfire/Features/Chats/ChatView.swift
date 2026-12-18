@@ -14,6 +14,7 @@ struct ChatView: View {
     @State private var streamingMessageID: ChatMessage.ID?
     @State private var showModelPicker = false
     @State private var showChatSettings = false
+    @State private var inspectedRequest: InspectedRequest?
     @State private var draftAttachments: [DraftAttachment] = []
     @State private var showAttachSheet = false
     /// The picker chosen in the attach sheet, opened once the sheet has closed.
@@ -69,43 +70,15 @@ struct ChatView: View {
                 ToolbarItem(placement: .primaryAction) { chatMenu }
             }
             .safeAreaInset(edge: .bottom) {
-                Composer(
-                    text: $draft,
-                    isGenerating: isGenerating,
-                    hasAttachments: !draftAttachments.isEmpty,
-                    isReady: draftAttachments.allSatisfy { $0.attachment != nil },
-                    onSend: send,
-                    onStop: stop,
-                    onAttach: { showAttachSheet = true }
-                ) {
-                    if editingMessageID != nil {
-                        HStack {
-                            Label("Editing message · sends as a new version", systemImage: "arrow.triangle.branch")
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(Palette.textSecondary)
-                            Spacer()
-                            Button("Cancel") { cancelEdit() }
-                                .font(.footnote.weight(.semibold))
-                        }
-                        .padding(.top, 6)
+                VStack(spacing: 6) {
+                    // Sits just above the composer, where the chat already leaves room as replies stream.
+                    if isGenerating {
+                        GenerationStatusBar()
+                            .transition(.opacity)
                     }
-                    if !draftAttachments.isEmpty {
-                        ScrollView(.horizontal) {
-                            HStack(spacing: 10) {
-                                ForEach(draftAttachments) { draft in
-                                    AttachmentTile(draft) { removeDraftAttachment(draft.id) }
-                                        .transition(.scale(scale: 0.9).combined(with: .opacity))
-                                }
-                            }
-                            .padding(.top, 6)
-                            .padding(.trailing, 6)
-                        }
-                        .scrollIndicators(.hidden)
-                        .scrollClipDisabled()
-                    }
+                    composer
                 }
-                .animation(.smooth(duration: 0.25), value: draftAttachments.map(\.id))
-                .disabled(activeModel == nil)
+                .animation(.smooth(duration: 0.25), value: isGenerating)
             }
             .sheet(isPresented: $showAttachSheet, onDismiss: openPendingSource) {
                 AttachSheet { pendingSource = $0 }
@@ -157,6 +130,7 @@ struct ChatView: View {
             .sheet(isPresented: $showChatSettings) {
                 ChatSettingsSheet(conversation: conversation)
             }
+            .sheet(item: $inspectedRequest) { PromptInspectorView(request: $0.request) }
             .alert(
                 "Couldn't attach",
                 isPresented: Binding(get: { attachmentError != nil }, set: { if !$0 { attachmentError = nil } })
@@ -177,6 +151,47 @@ struct ChatView: View {
             .onChange(of: conversation.pendingDraft) { takePendingDraft() }
             .onChange(of: conversation.pendingAttachments) { takePendingDraft() }
             .onDisappear(perform: stop)
+    }
+
+    /// The message box, with the editing notice and attachment tiles above the text field.
+    private var composer: some View {
+        Composer(
+            text: $draft,
+            isGenerating: isGenerating,
+            hasAttachments: !draftAttachments.isEmpty,
+            isReady: draftAttachments.allSatisfy { $0.attachment != nil },
+            onSend: send,
+            onStop: stop,
+            onAttach: { showAttachSheet = true }
+        ) {
+            if editingMessageID != nil {
+                HStack {
+                    Label("Editing message · sends as a new version", systemImage: "arrow.triangle.branch")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(Palette.textSecondary)
+                    Spacer()
+                    Button("Cancel") { cancelEdit() }
+                        .font(.footnote.weight(.semibold))
+                }
+                .padding(.top, 6)
+            }
+            if !draftAttachments.isEmpty {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 10) {
+                        ForEach(draftAttachments) { draft in
+                            AttachmentTile(draft) { removeDraftAttachment(draft.id) }
+                                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                        }
+                    }
+                    .padding(.top, 6)
+                    .padding(.trailing, 6)
+                }
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+            }
+        }
+        .animation(.smooth(duration: 0.25), value: draftAttachments.map(\.id))
+        .disabled(activeModel == nil)
     }
 
     /// Moves a prompt handed over by Shortcuts into the composer.
@@ -356,7 +371,20 @@ struct ChatView: View {
                !message.text.isEmpty {
                 JSONBadge(isValid: OutputFormat.extractJSON(from: message.text) != nil)
             }
-            if showGenerationStats, message.role == .assistant, let stats = statsText(for: message) {
+            if message.role == .assistant, message.wasCutOff == true, message.id == conversation.messages.last?.id,
+               !isGenerating {
+                HStack(spacing: 10) {
+                    Text("Stopped at the length limit.")
+                        .font(.footnote)
+                        .foregroundStyle(Palette.textSecondary)
+                    Button("Continue", systemImage: "text.append") { generateReply(continuing: true) }
+                        .font(.footnote.weight(.semibold))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+            }
+            if showGenerationStats, message.role == .assistant, message.id != streamingMessageID,
+               let stats = statsText(for: message) {
                 Text(stats)
                     .font(.pocketfireStat)
                     .foregroundStyle(Palette.textSecondary)
@@ -437,6 +465,8 @@ struct ChatView: View {
             if message.id == conversation.messages.last?.id {
                 Button("Regenerate", systemImage: "arrow.clockwise") { regenerate() }
                     .disabled(isGenerating)
+                Button("Continue", systemImage: "text.append") { generateReply(continuing: true) }
+                    .disabled(isGenerating || message.text.isEmpty)
             }
         case .user:
             Button("Edit and resend", systemImage: "pencil") { edit(message) }
@@ -454,6 +484,8 @@ struct ChatView: View {
     private var chatMenu: some View {
         Menu {
             Button("Chat settings", systemImage: "slider.horizontal.3") { showChatSettings = true }
+            Button("Inspect raw prompt", systemImage: "chevron.left.forwardslash.chevron.right") { inspectPrompt() }
+                .disabled(activeModel == nil)
             if !conversation.isEphemeral {
                 Button(
                     conversation.isLocked ? "Remove lock" : "Lock with \(appModel.lock.methodName)",
@@ -575,22 +607,45 @@ struct ChatView: View {
 
     // MARK: Engine
 
-    /// Streams a reply to the conversation's last user message from `appModel.engine`:
-    /// MLX on a real iPhone, canned text on the Simulator.
-    private func generateReply() {
-        guard !isGenerating, conversation.messages.last?.role == .user, let model = activeModel else { return }
-        let request = appModel.replyRequest(for: conversation, model: model, systemPrompt: effectiveSystemPrompt)
-        var reply = ChatMessage(role: .assistant, text: "")
-        reply.isJSONReply = conversation.outputFormat.isJSON ? true : nil
-        conversation.messages.append(reply)
+    /// The instruction sent to continue a reply that stopped early. Not shown in the chat.
+    static let continuePrompt = "Continue your last reply exactly where it stopped. Don't repeat anything you already wrote, and don't add an introduction."
+
+    /// Streams a reply from `appModel.engine`: MLX on a real iPhone, canned text on the Simulator.
+    /// Normally answers the last user message; with `continuing`, extends the last reply instead.
+    private func generateReply(continuing: Bool = false) {
+        guard !isGenerating, let model = activeModel else { return }
+        let replyID: ChatMessage.ID
+        let baseText: String
+        let request: ReplyRequest
+        if continuing {
+            guard let index = conversation.messages.indices.last, conversation.messages[index].role == .assistant,
+                  !conversation.messages[index].text.isEmpty
+            else { return }
+            replyID = conversation.messages[index].id
+            baseText = conversation.messages[index].text
+            request = appModel.replyRequest(
+                for: conversation, model: model, systemPrompt: effectiveSystemPrompt,
+                messages: conversation.messages + [ChatMessage(role: .user, text: Self.continuePrompt)]
+            )
+            conversation.messages[index].wasCutOff = nil
+        } else {
+            guard conversation.messages.last?.role == .user else { return }
+            request = appModel.replyRequest(for: conversation, model: model, systemPrompt: effectiveSystemPrompt)
+            var reply = ChatMessage(role: .assistant, text: "")
+            reply.isJSONReply = conversation.outputFormat.isJSON ? true : nil
+            conversation.messages.append(reply)
+            replyID = reply.id
+            baseText = ""
+        }
         conversation.updatedAt = .now
-        streamingMessageID = reply.id
+        streamingMessageID = replyID
 
         streamTask = Task {
             let clock = ContinuousClock()
             let start = clock.now
             var firstTokenAt: ContinuousClock.Instant?
             var tokensPerSecond: Double?
+            var wasCutOff = false
             var failure: Error?
             do {
                 for try await event in appModel.engine.reply(to: request) {
@@ -600,12 +655,13 @@ struct ChatView: View {
                     case .text(let text):
                         loadingModelName = nil
                         guard !text.isEmpty,
-                              let index = conversation.messages.firstIndex(where: { $0.id == reply.id })
+                              let index = conversation.messages.firstIndex(where: { $0.id == replyID })
                         else { continue }
                         if firstTokenAt == nil { firstTokenAt = clock.now }
-                        conversation.messages[index].text = text
-                    case .finished(let rate):
+                        conversation.messages[index].text = Self.joined(baseText, text)
+                    case .finished(let rate, let tokenCount):
                         tokensPerSecond = rate
+                        wasCutOff = tokenCount.map { $0 >= request.maxTokens } ?? false
                     }
                 }
             } catch is CancellationError {
@@ -614,21 +670,36 @@ struct ChatView: View {
                 failure = error
             }
             finish(
-                replyID: reply.id,
-                timeToFirstToken: firstTokenAt.map { start.duration(to: $0).seconds },
+                replyID: replyID,
+                // A continuation's wait isn't comparable with a fresh reply's, so keep the original.
+                timeToFirstToken: continuing ? nil : firstTokenAt.map { start.duration(to: $0).seconds },
                 tokensPerSecond: tokensPerSecond,
+                wasCutOff: wasCutOff,
                 error: failure
             )
         }
     }
 
-    private func finish(replyID: ChatMessage.ID, timeToFirstToken: Double?, tokensPerSecond: Double?, error: Error?) {
+    /// Adds a continuation to the text it continues, with a space only where words would otherwise run together.
+    static func joined(_ base: String, _ addition: String) -> String {
+        guard !base.isEmpty else { return addition }
+        guard let first = addition.first else { return base }
+        if base.last?.isWhitespace == true || first.isWhitespace || first.isPunctuation {
+            return base + addition
+        }
+        return base + " " + addition
+    }
+
+    private func finish(
+        replyID: ChatMessage.ID, timeToFirstToken: Double?, tokensPerSecond: Double?, wasCutOff: Bool, error: Error?
+    ) {
         if let index = conversation.messages.firstIndex(where: { $0.id == replyID }) {
             if conversation.messages[index].text.isEmpty {
                 conversation.messages.remove(at: index)
             } else {
-                conversation.messages[index].timeToFirstToken = timeToFirstToken
-                conversation.messages[index].tokensPerSecond = tokensPerSecond
+                if let timeToFirstToken { conversation.messages[index].timeToFirstToken = timeToFirstToken }
+                if let tokensPerSecond { conversation.messages[index].tokensPerSecond = tokensPerSecond }
+                conversation.messages[index].wasCutOff = wasCutOff ? true : nil
             }
         }
         if let error {
@@ -640,9 +711,30 @@ struct ChatView: View {
         streamTask = nil
     }
 
+    /// Opens the raw prompt the model would read if the composer's text were sent now.
+    private func inspectPrompt() {
+        guard let model = activeModel else { return }
+        let next = ChatMessage(
+            role: .user,
+            text: draft.isEmpty ? "(your next message)" : draft,
+            attachments: draftAttachments.compactMap(\.attachment)
+        )
+        let request = appModel.replyRequest(
+            for: conversation, model: model, systemPrompt: effectiveSystemPrompt,
+            messages: conversation.messages + [next]
+        )
+        inspectedRequest = InspectedRequest(request: request)
+    }
+
     private func stop() {
         streamTask?.cancel()
     }
+}
+
+/// A reply request shown in the raw prompt inspector.
+private struct InspectedRequest: Identifiable {
+    let id = UUID()
+    let request: ReplyRequest
 }
 
 private extension Duration {

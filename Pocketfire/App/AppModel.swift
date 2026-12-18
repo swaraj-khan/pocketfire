@@ -393,6 +393,8 @@ final class AppModel {
         cancelDownload(model)
         if persistsState {
             engine.unload()
+            let folder = modelStore.folder(for: model.id)
+            Task { await TokenizerCache.shared.remove(folder: folder) }
             modelStore.delete(modelID: model.id)
             refreshDiskSpace()
         }
@@ -402,22 +404,27 @@ final class AppModel {
     }
 
     /// The request the engine needs to answer the last message in `conversation`.
-    func replyRequest(for conversation: Conversation, model: CatalogModel, systemPrompt: String) -> ReplyRequest {
-        ReplyRequest(
+    /// Pass `messages` to answer something other than the chat as it stands (e.g. a "continue" prompt).
+    func replyRequest(
+        for conversation: Conversation, model: CatalogModel, systemPrompt: String, messages: [ChatMessage]? = nil
+    ) -> ReplyRequest {
+        let messages = messages ?? conversation.messages
+        return ReplyRequest(
             modelID: model.id,
             modelName: model.name,
             isVisionModel: model.has(.vision),
             weightsBytes: model.sizeBytes,
             folder: modelStore.folder(for: model.id),
             systemPrompt: systemPrompt,
-            messages: conversation.messages,
+            messages: messages,
             temperature: conversation.temperature,
+            topP: conversation.topP,
             // A reply can't be longer than half the (possibly reduced) context window.
             maxTokens: min(conversation.maxTokens, contextTokens(for: model) / 2),
             contextTokens: contextTokens(for: model),
             // Only models that can see get the photos themselves; others read the text found in them.
             images: model.has(.vision)
-                ? (conversation.messages.last { $0.role == .user }?.attachments.compactMap(\.imageURL) ?? [])
+                ? (messages.last { $0.role == .user }?.attachments.compactMap(\.imageURL) ?? [])
                 : []
         )
     }

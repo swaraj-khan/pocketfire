@@ -19,6 +19,8 @@ final class Conversation: Identifiable {
     var temperature: Double
     /// Maximum length of one reply, in tokens.
     var maxTokens: Int
+    /// Nucleus sampling: the model picks only among the most likely tokens that add up to this share.
+    var topP: Double = Conversation.defaultTopP
     /// Text to place in the composer when the chat opens (from Shortcuts). Not saved.
     var pendingDraft: String?
     /// Attachments to place in the composer when the chat opens (from the Library). Not saved.
@@ -34,6 +36,8 @@ final class Conversation: Identifiable {
 
     static let defaultTemperature = 0.7
     static let defaultMaxTokens = 1024
+    /// Qwen's recommended value for non-thinking mode; works well for the other small models too.
+    static let defaultTopP = 0.8
 
     init(
         id: UUID = UUID(), title: String = "New chat", modelID: String? = nil,
@@ -204,6 +208,8 @@ struct ChatMessage: Identifiable, Hashable, Sendable, Codable {
     var versionIndex: Int?
     /// True for replies generated while the chat was in a JSON reply format, so only those get a JSON badge.
     var isJSONReply: Bool?
+    /// True when the reply stopped at the length limit, so it can be continued.
+    var wasCutOff: Bool?
 
     /// Number of versions of this message, or 1 if it was never edited.
     var versionCount: Int { versions?.count ?? 1 }
@@ -226,7 +232,7 @@ struct ChatMessage: Identifiable, Hashable, Sendable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, role, text, tokensPerSecond, timeToFirstToken, attachments, versions, versionIndex, isJSONReply
+        case id, role, text, tokensPerSecond, timeToFirstToken, attachments, versions, versionIndex, isJSONReply, wasCutOff
     }
 
     init(from decoder: any Decoder) throws {
@@ -241,6 +247,7 @@ struct ChatMessage: Identifiable, Hashable, Sendable, Codable {
         versions = try container.decodeIfPresent([[ChatMessage]].self, forKey: .versions)
         versionIndex = try container.decodeIfPresent(Int.self, forKey: .versionIndex)
         isJSONReply = try container.decodeIfPresent(Bool.self, forKey: .isJSONReply)
+        wasCutOff = try container.decodeIfPresent(Bool.self, forKey: .wasCutOff)
     }
 
     var bubbleRole: BubbleRole { role == .user ? .user : .assistant }

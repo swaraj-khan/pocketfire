@@ -12,6 +12,8 @@ struct ReplyRequest: Sendable {
     /// The whole conversation so far; the last message is the user's new prompt.
     let messages: [ChatMessage]
     let temperature: Double
+    /// Nucleus sampling: only tokens within this share of probability are considered.
+    let topP: Double
     let maxTokens: Int
     let contextTokens: Int
     /// Photos attached to the new prompt, for models that can see images.
@@ -23,7 +25,8 @@ enum ReplyEvent: Sendable {
     case loadingModel
     /// The visible answer so far (thinking blocks removed).
     case text(String)
-    case finished(tokensPerSecond: Double?)
+    /// `tokenCount` is how many tokens the reply used; at `maxTokens` the reply was cut off.
+    case finished(tokensPerSecond: Double?, tokenCount: Int?)
 }
 
 /// Produces replies. `MLXReplyEngine` runs real models on the iPhone's GPU; `StubReplyEngine`
@@ -75,13 +78,15 @@ final class StubReplyEngine: ReplyEngine {
                     try await Task.sleep(for: .milliseconds(300))
                     let start = ContinuousClock.now
                     var text = ""
-                    for word in words {
+                    // Stops at the length limit like a real model, so "Continue" can be tried here.
+                    for word in words.prefix(request.maxTokens) {
                         try await Task.sleep(for: .milliseconds(45))
                         text += (text.isEmpty ? "" : " ") + word
                         continuation.yield(.text(text))
                     }
                     let seconds = (ContinuousClock.now - start) / .seconds(1)
-                    continuation.yield(.finished(tokensPerSecond: seconds > 0 ? Double(words.count) / seconds : nil))
+                    let count = min(words.count, request.maxTokens)
+                    continuation.yield(.finished(tokensPerSecond: seconds > 0 ? Double(count) / seconds : nil, tokenCount: count))
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)

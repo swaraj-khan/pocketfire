@@ -107,7 +107,7 @@ final class BenchmarkRunner {
                     loaded = true
                 case .text(let text):
                     if firstToken == nil, !text.isEmpty { firstToken = clock.now }
-                case .finished(let rate):
+                case .finished(let rate, _):
                     tokensPerSecond = rate
                 }
             }

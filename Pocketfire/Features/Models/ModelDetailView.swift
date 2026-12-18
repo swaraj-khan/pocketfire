@@ -44,6 +44,7 @@ struct ModelDetailView: View {
                 }
                 actions
                     .animation(.smooth(duration: 0.35), value: state)
+                if state == .installed { developerToolsCard }
                 if !variants.isEmpty { variantsCard }
                 Link(destination: model.huggingFaceURL) {
                     Label("View on Hugging Face", systemImage: "arrow.up.right.square")
@@ -229,7 +230,8 @@ struct ModelDetailView: View {
                             .font(.caption)
                             .foregroundStyle(Palette.textSecondary)
                             .lineLimit(1)
-                            .truncationMode(.middle)
+                            // The end of the name (method, date) is what tells similar versions apart.
+                            .truncationMode(.head)
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Palette.textSecondary)
@@ -241,6 +243,58 @@ struct ModelDetailView: View {
             }
         }
         .pocketfireCard()
+    }
+
+    /// Tokenizer and chat template tools, for installed models.
+    private var developerToolsCard: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Developer tools")
+                .font(.pocketfireHeadline)
+                .foregroundStyle(Palette.textPrimary)
+                .padding(.bottom, 6)
+            NavigationLink {
+                TokenizerPlaygroundView(model: model)
+            } label: {
+                toolRow("Tokenizer playground", detail: "See how text splits into tokens", icon: "textformat.abc")
+            }
+            Divider()
+            NavigationLink {
+                ChatTemplateEditorView(model: model)
+            } label: {
+                toolRow(
+                    "Chat template",
+                    detail: ChatTemplateStore.template(for: model.id) == nil ? "The model's own" : "Customized",
+                    icon: "curlybraces"
+                )
+            }
+        }
+        .buttonStyle(.plain)
+        .pocketfireCard()
+    }
+
+    private func toolRow(_ title: String, detail: String, icon: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .foregroundStyle(Palette.ember)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.textPrimary)
+                Text(detail)
+                    .font(.caption)
+                    .foregroundStyle(Palette.textSecondary)
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Palette.textSecondary)
+                .accessibilityHidden(true)
+        }
+        .frame(minHeight: 44)
+        .contentShape(.rect)
+        .accessibilityElement(children: .combine)
     }
 
     private func loadVariants() async {

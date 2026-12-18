@@ -31,6 +31,8 @@ final class MLXReplyEngine: ReplyEngine {
     private var container: ModelContainer?
     private var loadedModelID: String?
     private var isGenerating = false
+    /// The user's chat template for the loaded model, read by its tokenizer on every reply.
+    private let templateOverride = ChatTemplateOverride()
 
     init() {
         // Keep MLX's buffer cache small so freed memory goes back to the system quickly.
@@ -57,28 +59,28 @@ final class MLXReplyEngine: ReplyEngine {
                 defer { self.isGenerating = false }
                 do {
                     let container = try await self.loadIfNeeded(request) { continuation.yield(.loadingModel) }
+                    self.templateOverride.template = ChatTemplateStore.template(for: request.modelID)
                     let (history, prompt) = request.trimmedHistory()
                     self.logger.info("Generating with \(request.modelID, privacy: .public): \(history.count) earlier messages, \(request.images.count) images")
 
-                    // Qwen's recommended sampling for non-thinking mode (top-p 0.8, top-k 20). Narrower
-                    // sampling keeps small models on topic; the chat's temperature still sets creativity.
+                    // Top-k 20 follows Qwen's recommendation for non-thinking mode and keeps small models
+                    // on topic; the chat's temperature and top-p (default 0.8) set how varied replies are.
                     let parameters = GenerateParameters(
                         maxTokens: request.maxTokens,
                         temperature: Float(request.temperature),
-                        topP: 0.8,
+                        topP: Float(request.topP),
                         topK: 20
                     )
                     let session = ChatSession(
                         container,
                         history: [.system(request.systemPrompt)] + history.map { Self.chatMessage(role: $0.role, text: $0.text) },
                         generateParameters: parameters,
-                        // Qwen3 reasons before answering by default, which is slow on a phone.
-                        // Other models' templates ignore this flag. The Thinking view will make it a setting.
-                        additionalContext: ["enable_thinking": false]
+                        additionalContext: ReplyRequest.templateContext
                     )
 
                     var filter = ThinkingFilter()
                     var tokensPerSecond: Double?
+                    var tokenCount: Int?
                     var reply = ""
                     let images = request.images.map { UserInput.Image.url($0) }
                     for try await generation in session.streamDetails(to: prompt, images: images) {
@@ -87,6 +89,7 @@ final class MLXReplyEngine: ReplyEngine {
                             reply = filter.append(chunk)
                             continuation.yield(.text(reply))
                         case .info(let info):
+                            tokenCount = info.generationTokenCount
                             if info.generateTime > 0 {
                                 tokensPerSecond = Double(info.generationTokenCount) / info.generateTime
                             }
@@ -99,7 +102,7 @@ final class MLXReplyEngine: ReplyEngine {
                     // Development builds only: shows the start of each reply in Xcode's console.
                     self.logger.debug("Reply: \(String(reply.prefix(300)), privacy: .public)")
                     #endif
-                    continuation.yield(.finished(tokensPerSecond: tokensPerSecond))
+                    continuation.yield(.finished(tokensPerSecond: tokensPerSecond, tokenCount: tokenCount))
                     continuation.finish()
                 } catch {
                     self.logger.error("Reply failed: \(String(describing: error), privacy: .public)")
@@ -124,7 +127,7 @@ final class MLXReplyEngine: ReplyEngine {
 
         logger.info("Loading \(request.modelID, privacy: .public) from \(request.folder.path(percentEncoded: false), privacy: .public)")
         let start = ContinuousClock.now
-        let loader = TransformersTokenizerLoader()
+        let loader = TransformersTokenizerLoader(templateOverride: templateOverride)
         let loaded: ModelContainer
         if request.isVisionModel {
             loaded = try await VLMModelFactory.shared.loadContainer(from: request.folder, using: loader)
