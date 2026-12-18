@@ -8,6 +8,8 @@ struct ReplyRequest: Sendable {
     let isVisionModel: Bool
     let weightsBytes: Int64
     let folder: URL
+    /// The LoRA adapter to apply on top of the model, if one is active.
+    let adapterFolder: URL?
     let systemPrompt: String
     /// The whole conversation so far; the last message is the user's new prompt.
     let messages: [ChatMessage]

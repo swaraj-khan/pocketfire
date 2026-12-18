@@ -67,6 +67,10 @@ final class AppModel {
     var defaultModelID: String?
     var conversations: [Conversation]
     var documents: [Attachment]
+    /// LoRA adapters downloaded or trained on this iPhone.
+    var adapters: [LoRAAdapter] = []
+    /// The adapter each model uses, by model id. A model without an entry runs as downloaded.
+    var activeAdapterIDs: [String: UUID] = [:]
     var diskSpace: DiskSpace?
     var newChatRequest: NewChatRequest?
     /// Text to translate in the Translate sheet (from Visual Intelligence or the Translate Screen action).
@@ -74,6 +78,8 @@ final class AppModel {
     let huggingFace: HuggingFaceAccount
     let modelStore: ModelStore
     let engine: any ReplyEngine
+    /// Trains LoRA adapters (experimental).
+    let fineTuner: any FineTuner
     let lock = AppLock()
     let health: DeviceHealth
     /// A problem to show the user (e.g. a failed download). Presented by `RootView`.
@@ -104,8 +110,10 @@ final class AppModel {
         #if targetEnvironment(simulator)
         // MLX needs a real GPU, so the Simulator and previews use canned replies.
         self.engine = StubReplyEngine()
+        self.fineTuner = StubFineTuner()
         #else
         self.engine = persistsState ? MLXReplyEngine() : StubReplyEngine()
+        self.fineTuner = persistsState ? MLXFineTuner() : StubFineTuner()
         #endif
         if persistsState {
             Logger(subsystem: "com.swarajkhan.pocketfire", category: "Engine")
@@ -149,6 +157,13 @@ final class AppModel {
         removeStubReplies()
         Preferences.migrateSystemPrompt(in: conversations)
         documents = state.documents ?? []
+        // Adapters whose files are gone (e.g. deleted while the app was closed) are dropped.
+        adapters = (state.adapters ?? []).filter { adapter in
+            AdapterStore.weightFileNames.contains { name in
+                FileManager.default.fileExists(atPath: adapter.folder.appending(path: name).path(percentEncoded: false))
+            }
+        }
+        activeAdapterIDs = (state.activeAdapterIDs ?? [:]).filter { entry in adapters.contains { $0.id == entry.value } }
         // Photos from temporary chats (or chats deleted while the app was being closed) were never saved
         // with any chat; remove them now so they don't stay on disk.
         AttachmentStore.deleteImages(keeping: photoIDsInUse)
@@ -188,7 +203,9 @@ final class AppModel {
             acceptedLicenses: acceptedLicenses.sorted(),
             personas: personas,
             documents: documents,
-            customModels: customModels
+            customModels: customModels,
+            adapters: adapters,
+            activeAdapterIDs: activeAdapterIDs
         )
     }
 
@@ -416,6 +433,7 @@ final class AppModel {
             isVisionModel: model.has(.vision),
             weightsBytes: model.sizeBytes,
             folder: modelStore.folder(for: model.id),
+            adapterFolder: activeAdapter(for: model)?.folder,
             systemPrompt: systemPrompt,
             messages: messages,
             temperature: conversation.temperature,
@@ -428,6 +446,53 @@ final class AppModel {
                 ? (messages.last { $0.role == .user }?.attachments.compactMap(\.imageURL) ?? [])
                 : []
         )
+    }
+
+    // MARK: Adapters
+
+    func adapters(for model: CatalogModel) -> [LoRAAdapter] {
+        adapters.filter { $0.baseModelID == model.id }
+    }
+
+    func activeAdapter(for model: CatalogModel) -> LoRAAdapter? {
+        activeAdapterIDs[model.id].flatMap { id in adapters.first { $0.id == id } }
+    }
+
+    /// Makes `adapter` the one `model` uses from the next reply on; `nil` runs the model as downloaded.
+    func setActiveAdapter(_ adapter: LoRAAdapter?, for model: CatalogModel) {
+        activeAdapterIDs[model.id] = adapter?.id
+    }
+
+    /// Largest model (weights on disk) Pocketfire offers to fine-tune. Training needs the weights plus
+    /// gradients and optimizer state for the LoRA layers, so only small models fit on a phone.
+    static let maxFineTuneBytes: Int64 = 1_600_000_000
+
+    /// Text models small enough to train an adapter for on this iPhone.
+    func canFineTune(_ model: CatalogModel) -> Bool {
+        state(for: model) == .installed && !model.has(.vision) && model.sizeBytes <= Self.maxFineTuneBytes
+    }
+
+    func addAdapter(_ adapter: LoRAAdapter, activate: Bool) {
+        adapters.append(adapter)
+        if activate { activeAdapterIDs[adapter.baseModelID] = adapter.id }
+    }
+
+    func deleteAdapter(_ adapter: LoRAAdapter) {
+        adapters.removeAll { $0.id == adapter.id }
+        activeAdapterIDs = activeAdapterIDs.filter { $0.value != adapter.id }
+        AdapterStore.delete(adapter.id)
+    }
+
+    /// Downloads a LoRA adapter for `model` from a Hugging Face repo.
+    func downloadAdapter(repo: String, for model: CatalogModel) async throws -> LoRAAdapter {
+        let id = UUID()
+        _ = try await AdapterStore.download(repo: repo, into: id, token: huggingFace.token)
+        let adapter = LoRAAdapter(
+            id: id, name: repo.split(separator: "/").last.map(String.init) ?? repo,
+            baseModelID: model.id, source: .huggingFace(repo: repo)
+        )
+        addAdapter(adapter, activate: true)
+        return adapter
     }
 
     /// A one-off request outside any chat (model comparison, tool playground), with default settings.

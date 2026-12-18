@@ -41,6 +41,7 @@ struct ModelFilesView: View {
                     .swipeActions {
                         if !file.isNeeded {
                             Button("Delete", systemImage: "trash", role: .destructive) { fileToDelete = file }
+                                .tint(Palette.danger)
                         }
                     }
                     .contextMenu {

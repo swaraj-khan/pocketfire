@@ -14,6 +14,9 @@ struct PersistedState: Codable, Sendable {
     var documents: [Attachment]?
     /// Models the user added from Hugging Face (outside the curated catalog). Optional for older saves.
     var customModels: [CatalogModel]?
+    /// LoRA adapters and which one each model uses. Optional for older saves.
+    var adapters: [LoRAAdapter]?
+    var activeAdapterIDs: [String: UUID]?
 }
 
 /// A value copy of `Conversation` that can be encoded.

@@ -17,9 +17,12 @@ import UIKit
 final class MLXReplyEngine: ReplyEngine {
     enum EngineError: LocalizedError {
         case notEnoughMemory(needed: Int64, available: Int64)
+        case adapterDoesNotFit
 
         var errorDescription: String? {
             switch self {
+            case .adapterDoesNotFit:
+                return "The active LoRA adapter doesn't fit this model. Adapters only work with the exact model they were trained for. Turn it off in the model's Adapters page."
             case .notEnoughMemory(let needed, let available):
                 let format = { ByteCountFormatter.string(fromByteCount: $0, countStyle: .memory) }
                 return "This model needs about \(format(needed)) of memory, but only \(format(available)) is free. Close other apps or choose a smaller model."
@@ -33,6 +36,8 @@ final class MLXReplyEngine: ReplyEngine {
     private var isGenerating = false
     /// The user's chat template for the loaded model, read by its tokenizer on every reply.
     private let templateOverride = ChatTemplateOverride()
+    /// The LoRA adapter currently applied to the loaded model, and the folder it came from.
+    private var loadedAdapter: (folder: URL, adapter: LoRAContainer)?
 
     init() {
         // Keep MLX's buffer cache small so freed memory goes back to the system quickly.
@@ -48,6 +53,7 @@ final class MLXReplyEngine: ReplyEngine {
 
     func unload() {
         container = nil
+        loadedAdapter = nil
         loadedModelID = nil
         Memory.clearCache()
     }
@@ -60,6 +66,7 @@ final class MLXReplyEngine: ReplyEngine {
                 do {
                     let container = try await self.loadIfNeeded(request) { continuation.yield(.loadingModel) }
                     self.templateOverride.template = ChatTemplateStore.template(for: request.modelID)
+                    try await self.applyAdapter(request.adapterFolder, to: container)
                     let (history, prompt) = request.trimmedHistory()
                     self.logger.info("Generating with \(request.modelID, privacy: .public): \(history.count) earlier messages, \(request.images.count) images")
 
@@ -121,6 +128,7 @@ final class MLXReplyEngine: ReplyEngine {
                 do {
                     let container = try await self.loadIfNeeded(request) { continuation.yield(.loadingModel) }
                     self.templateOverride.template = ChatTemplateStore.template(for: request.modelID)
+                    try await self.applyAdapter(request.adapterFolder, to: container)
                     let (history, prompt) = request.trimmedHistory()
                     let toolsByName = Dictionary(tools.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
                     let session = ChatSession(
@@ -168,6 +176,35 @@ final class MLXReplyEngine: ReplyEngine {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// Swaps the LoRA adapter on the loaded model when the active one changed. Adapters are small, so
+    /// this takes a moment rather than a full model reload.
+    private func applyAdapter(_ folder: URL?, to container: ModelContainer) async throws {
+        guard loadedAdapter?.folder != folder else { return }
+        let previous = loadedAdapter?.adapter
+        loadedAdapter = nil
+        let next = try folder.map(Self.loadAdapter)
+        do {
+            try await container.perform { context in
+                if let previous { context.model.unload(adapter: previous) }
+                if let next { try context.model.load(adapter: next) }
+            }
+        } catch {
+            throw EngineError.adapterDoesNotFit
+        }
+        if let folder, let next {
+            loadedAdapter = (folder, next)
+            logger.info("Applied LoRA adapter from \(folder.lastPathComponent, privacy: .public)")
+        }
+    }
+
+    /// Reads an adapter in MLX (`adapters.safetensors`) or Hugging Face PEFT (`adapter_model.safetensors`) format.
+    nonisolated static func loadAdapter(from folder: URL) throws -> LoRAContainer {
+        if FileManager.default.fileExists(atPath: folder.appending(path: "adapter_model.safetensors").path(percentEncoded: false)) {
+            return try LoRAContainer.fromPEFT(directory: folder)
+        }
+        return try LoRAContainer.from(directory: folder)
     }
 
     /// A tool call's arguments as compact JSON, for display and for the tool itself.

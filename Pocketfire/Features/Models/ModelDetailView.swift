@@ -248,7 +248,7 @@ struct ModelDetailView: View {
     /// Tokenizer and chat template tools, for installed models.
     private var developerToolsCard: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Developer tools")
+            Text("Advanced")
                 .font(.pocketfireHeadline)
                 .foregroundStyle(Palette.textPrimary)
                 .padding(.bottom, 6)
@@ -256,6 +256,16 @@ struct ModelDetailView: View {
                 TokenizerPlaygroundView(model: model)
             } label: {
                 toolRow("Tokenizer playground", detail: "See how text splits into tokens", icon: "textformat.abc")
+            }
+            Divider()
+            NavigationLink {
+                AdaptersView(model: model)
+            } label: {
+                toolRow(
+                    "Adapters",
+                    detail: appModel.activeAdapter(for: model).map { "Using \($0.name)" } ?? "Add a style or skill with LoRA",
+                    icon: "puzzlepiece.extension"
+                )
             }
             Divider()
             NavigationLink {
