@@ -90,11 +90,14 @@ public enum RepoReference {
     public static func parse(_ input: String) -> String? {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
+        let hubHosts: Set<String> = ["huggingface.co", "www.huggingface.co", "hf.co"]
         if let url = URL(string: text), let host = url.host()?.lowercased() {
-            guard host == "huggingface.co" || host == "www.huggingface.co" || host == "hf.co" else { return nil }
+            guard hubHosts.contains(host) else { return nil }
             text = url.path()
         }
-        let parts = text.split(separator: "/").map(String.init).filter { !$0.isEmpty }
+        var parts = text.split(separator: "/").map(String.init).filter { !$0.isEmpty }
+        // A link typed without "https://" ("huggingface.co/org/name") has no host, only a path.
+        if let first = parts.first, hubHosts.contains(first.lowercased()) { parts.removeFirst() }
         // Skip a leading "models" segment some links have.
         let trimmed = parts.first == "models" ? Array(parts.dropFirst()) : parts
         guard trimmed.count >= 2 else { return nil }

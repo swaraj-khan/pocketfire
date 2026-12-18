@@ -83,8 +83,9 @@ enum TrainingData {
         }
     }
 
-    /// Formats examples with the model's chat template, so training matches how chats are sent.
-    static func render(_ examples: [TrainingExample], folder: URL) async throws -> [String] {
+    /// Formats examples with the model's chat template (or the user's override from `ChatTemplateStore`,
+    /// when set), so training matches how chats are sent.
+    static func render(_ examples: [TrainingExample], folder: URL, template: String? = nil) async throws -> [String] {
         let tokenizer = try await TokenizerCache.shared.tokenizer(for: folder)
         return try examples.map { example in
             let trimmed = TrainingExample(
@@ -92,7 +93,7 @@ enum TrainingData {
                 response: String(example.response.prefix(maxCharactersPerExample))
             )
             let tokens = try tokenizer.applyChatTemplate(
-                messages: trimmed.messages, chatTemplate: nil, addGenerationPrompt: false,
+                messages: trimmed.messages, chatTemplate: template.map { .literal($0) }, addGenerationPrompt: false,
                 truncation: false, maxLength: nil, tools: nil, additionalContext: ReplyRequest.templateContext
             )
             return tokenizer.decode(tokens: tokens, skipSpecialTokens: false)

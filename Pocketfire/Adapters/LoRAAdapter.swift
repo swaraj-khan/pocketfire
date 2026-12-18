@@ -96,6 +96,22 @@ enum AdapterStore {
         return (root["base_model_name_or_path"] as? String) ?? (root["model"] as? String)
     }
 
+    /// Loosely compares the base model an adapter names with a downloaded model: the organization,
+    /// a local path and the quantization don't count, so a PEFT adapter for `Qwen/Qwen3-0.6B` matches
+    /// `mlx-community/Qwen3-0.6B-4bit`.
+    static func isSameBaseModel(_ declared: String, _ modelID: String) -> Bool {
+        func core(_ id: String) -> String {
+            let name = id.split(separator: "/").last.map(String.init) ?? id
+            return ModelVariants.baseName(of: name)
+                .lowercased()
+                .replacingOccurrences(of: "-instruct", with: "")
+                .replacingOccurrences(of: "-mlx", with: "")
+        }
+        let declaredCore = core(declared)
+        let modelCore = core(modelID)
+        return !declaredCore.isEmpty && (declaredCore == modelCore || modelCore.hasPrefix(declaredCore) || declaredCore.hasPrefix(modelCore))
+    }
+
     static func size(of id: UUID) -> Int64 {
         let urls = (try? FileManager.default.contentsOfDirectory(at: folder(for: id), includingPropertiesForKeys: [.fileSizeKey])) ?? []
         return urls.reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) }

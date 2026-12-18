@@ -173,14 +173,14 @@ enum Calculator {
             return value
         }
 
-        // term := power (("*" | "/") power)*
+        // term := unary (("*" | "/") unary)*
         mutating func parseTerm() throws -> Double {
-            var value = try parsePower()
+            var value = try parseUnary()
             skipSpaces()
             while current == "*" || current == "/" {
                 let isMultiplication = current == "*"
                 index += 1
-                let operand = try parsePower()
+                let operand = try parseUnary()
                 if isMultiplication {
                     value *= operand
                 } else {
@@ -192,22 +192,28 @@ enum Calculator {
             return value
         }
 
-        // power := unary ("^" power)?
-        mutating func parsePower() throws -> Double {
-            let base = try parseUnary()
-            skipSpaces()
-            if current == "^" {
-                index += 1
-                return pow(base, try parsePower())
-            }
-            return base
-        }
-
-        // unary := "-" unary | primary "%"?
+        // unary := ("-" | "+") unary | power
+        // Signs bind looser than "^", so "-2^2" is -4 as in ordinary math.
         mutating func parseUnary() throws -> Double {
             skipSpaces()
             if current == "-" { index += 1; return -(try parseUnary()) }
             if current == "+" { index += 1; return try parseUnary() }
+            return try parsePower()
+        }
+
+        // power := percent ("^" unary)?
+        mutating func parsePower() throws -> Double {
+            let base = try parsePercent()
+            skipSpaces()
+            if current == "^" {
+                index += 1
+                return pow(base, try parseUnary())
+            }
+            return base
+        }
+
+        // percent := primary "%"?
+        mutating func parsePercent() throws -> Double {
             var value = try parsePrimary()
             skipSpaces()
             if current == "%" { index += 1; value /= 100 }

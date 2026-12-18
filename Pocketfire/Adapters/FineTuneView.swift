@@ -69,6 +69,8 @@ struct FineTuneView: View {
         .navigationTitle("Train an adapter")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(isTraining)
+        // Leaving the screen stops training, so while it runs the only way out is Stop.
+        .toolbar(isTraining ? .hidden : .automatic, for: .tabBar)
         .onAppear(perform: pickUniqueName)
         .sheet(item: $editing) { example in
             ExampleEditor(example: example) { updated in
@@ -259,6 +261,7 @@ struct FineTuneView: View {
         UIApplication.shared.isIdleTimerDisabled = true
         let adapterID = UUID()
         let folder = appModel.modelStore.folder(for: model.id)
+        let template = ChatTemplateStore.template(for: model.id)
         let examples = examples
         let settings = (iterations, learningRate, rank, layers)
         trainTask = Task {
@@ -267,7 +270,7 @@ struct FineTuneView: View {
                 UIApplication.shared.isIdleTimerDisabled = false
             }
             do {
-                let rendered = try await TrainingData.render(examples, folder: folder)
+                let rendered = try await TrainingData.render(examples, folder: folder, template: template)
                 // Hold back about a fifth (at least one) to check the adapter on examples it didn't train on.
                 let validationCount = rendered.count >= 5 ? max(1, rendered.count / 5) : 0
                 let validation = validationCount > 0 ? Array(rendered.suffix(validationCount)) : rendered

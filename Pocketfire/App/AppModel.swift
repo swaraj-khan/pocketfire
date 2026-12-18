@@ -280,7 +280,6 @@ final class AppModel {
         return catalog.model(id: defaultModelID)
     }
 
-    /// Total bytes on disk used by downloaded models.
     /// Space downloaded models take on disk (the catalog's size in previews, where nothing is downloaded).
     var installedBytes: Int64 {
         installedModels.reduce(0) { $0 + (persistsState ? modelStore.sizeOnDisk(modelID: $1.id) : $1.sizeBytes) }
@@ -484,15 +483,18 @@ final class AppModel {
     }
 
     /// Downloads a LoRA adapter for `model` from a Hugging Face repo.
-    func downloadAdapter(repo: String, for model: CatalogModel) async throws -> LoRAAdapter {
+    /// Returns the base model the adapter says it was made for when that looks like a different model;
+    /// such adapters are added but not turned on, since they'd make every reply fail.
+    func downloadAdapter(repo: String, for model: CatalogModel) async throws -> (adapter: LoRAAdapter, otherBaseModel: String?) {
         let id = UUID()
-        _ = try await AdapterStore.download(repo: repo, into: id, token: huggingFace.token)
+        let declaredBase = try await AdapterStore.download(repo: repo, into: id, token: huggingFace.token)
         let adapter = LoRAAdapter(
             id: id, name: repo.split(separator: "/").last.map(String.init) ?? repo,
             baseModelID: model.id, source: .huggingFace(repo: repo)
         )
-        addAdapter(adapter, activate: true)
-        return adapter
+        let mismatch = declaredBase.flatMap { AdapterStore.isSameBaseModel($0, model.id) ? nil : $0 }
+        addAdapter(adapter, activate: mismatch == nil)
+        return (adapter, mismatch)
     }
 
     /// A one-off request outside any chat (model comparison, tool playground), with default settings.

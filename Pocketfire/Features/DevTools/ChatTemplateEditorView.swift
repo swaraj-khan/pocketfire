@@ -13,6 +13,9 @@ struct ChatTemplateEditorView: View {
     @State private var saved: String?
     @State private var preview: PromptTools.RenderedPrompt?
     @State private var previewError: String?
+    /// The text the preview (or its error) was rendered from. Saving waits until it matches the editor,
+    /// so a broken edit can't be saved in the moment before its preview catches up.
+    @State private var previewedText: String?
     @State private var saveError: String?
     @State private var loaded = false
     @State private var confirmDiscard = false
@@ -78,7 +81,7 @@ struct ChatTemplateEditorView: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save", action: save)
-                    .disabled(!hasChanges || previewError != nil || text.isEmpty)
+                    .disabled(!hasChanges || previewedText != text || previewError != nil || text.isEmpty)
             }
         }
         .alert("Discard your changes?", isPresented: $confirmDiscard) {
@@ -109,15 +112,17 @@ struct ChatTemplateEditorView: View {
 
     private func renderPreview() async {
         guard loaded, (try? await Task.sleep(for: .milliseconds(300))) != nil else { return }
+        let rendering = text
         do {
             preview = try await PromptTools.render(
-                messages: PromptTools.sampleMessages, folder: folder, template: text.isEmpty ? nil : text
+                messages: PromptTools.sampleMessages, folder: folder, template: rendering.isEmpty ? nil : rendering
             )
             previewError = nil
         } catch {
             preview = nil
             previewError = error.localizedDescription
         }
+        previewedText = rendering
     }
 
     private func save() {

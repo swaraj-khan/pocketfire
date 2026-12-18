@@ -308,6 +308,8 @@ struct HubModelTests {
         #expect(RepoReference.parse("https://huggingface.co/mlx-community/Qwen3-1.7B-4bit/tree/main") == "mlx-community/Qwen3-1.7B-4bit")
         #expect(RepoReference.parse("  https://hf.co/mlx-community/gemma-3-1b-it-4bit  ") == "mlx-community/gemma-3-1b-it-4bit")
         #expect(RepoReference.parse("https://huggingface.co/models/org/name") == "org/name")
+        #expect(RepoReference.parse("huggingface.co/mlx-community/Qwen3-1.7B-4bit") == "mlx-community/Qwen3-1.7B-4bit")
+        #expect(RepoReference.parse("hf.co/org/name/tree/main") == "org/name")
         #expect(RepoReference.parse("https://example.com/org/name") == nil)
         #expect(RepoReference.parse("just-a-name") == nil)
         #expect(RepoReference.parse("org/../etc") == nil)

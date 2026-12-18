@@ -116,9 +116,12 @@ final class StubReplyEngine: ReplyEngine {
                         let digits = prompt.replacingOccurrences(of: " of ", with: " * ")
                             .filter { $0.isNumber || "+-*/().% ".contains($0) }
                             .trimmingCharacters(in: .whitespaces)
-                        let arguments = tool.parameters.first.map {
-                            "{\"\($0.name)\": \"\($0.name == "expression" ? digits : prompt)\"}"
-                        } ?? "{}"
+                        // Encoded rather than interpolated, so quotes or backslashes in the prompt stay valid JSON.
+                        let arguments = tool.parameters.first
+                            .flatMap { parameter in
+                                try? JSONSerialization.data(withJSONObject: [parameter.name: parameter.name == "expression" ? digits : prompt])
+                            }
+                            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
                         continuation.yield(.toolCall(name: tool.name, arguments: arguments))
                         let result = await tool.run(arguments)
                         continuation.yield(.toolResult(name: tool.name, result: result))

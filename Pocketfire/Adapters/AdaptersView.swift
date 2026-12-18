@@ -155,8 +155,13 @@ private struct AdapterDownloadSheet: View {
         errorMessage = nil
         Task {
             do {
-                _ = try await appModel.downloadAdapter(repo: repo, for: model)
-                dismiss()
+                let result = try await appModel.downloadAdapter(repo: repo, for: model)
+                if let other = result.otherBaseModel {
+                    // Kept, but not turned on: it would make every reply fail.
+                    errorMessage = "Downloaded, but it says it was made for \(other), not \(model.id). It's in the list but turned off. Turn it on only if you know it fits."
+                } else {
+                    dismiss()
+                }
             } catch HuggingFaceError.gated {
                 errorMessage = "Hugging Face didn't share \(repo). Check the name, or add your access token in Settings for private repos."
             } catch {

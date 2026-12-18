@@ -183,8 +183,10 @@ final class MLXReplyEngine: ReplyEngine {
     private func applyAdapter(_ folder: URL?, to container: ModelContainer) async throws {
         guard loadedAdapter?.folder != folder else { return }
         let previous = loadedAdapter?.adapter
-        loadedAdapter = nil
+        // Read the new adapter before touching the model: if its files can't be read, the previous
+        // adapter stays applied and recorded, so turning adapters off later still removes it.
         let next = try folder.map(Self.loadAdapter)
+        loadedAdapter = nil
         do {
             try await container.perform { context in
                 if let previous { context.model.unload(adapter: previous) }

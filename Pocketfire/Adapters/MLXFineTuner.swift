@@ -80,6 +80,10 @@ final class MLXFineTuner: FineTuner {
             }
             return stop.isSet ? .stop : .more
         }
+        // The stop flag is only set when the UI stopped listening (Stop, or the screen closed). It has
+        // already deleted the output folder and won't record an adapter, so writing one would leave
+        // orphaned files on disk.
+        if stop.isSet { throw CancellationError() }
         continuation.yield(.saving)
         try FileManager.default.createDirectory(at: job.outputFolder, withIntermediateDirectories: true)
         try LoRATrain.saveLoRAWeights(model: context.model, url: job.outputFolder.appending(path: "adapters.safetensors"))
