@@ -58,11 +58,14 @@ If that resonates, **give it a ⭐** and come build it with me.
 |---|---|
 | 🔒 **100% on-device** | Every reply is generated on your iPhone's GPU with [MLX](https://github.com/ml-explore/mlx-swift). No servers, no telemetry, no account. |
 | ✈️ **Works offline** | Download a model once and use it on a plane, a mountain or the U-Bahn. |
-| 📄 **Reads your documents** | Attach PDFs, Word files, text, Markdown, RTF, HTML, CSV or JSON. Scanned PDFs are read with on-device text recognition. |
-| 📸 **Understands photos** | Snap a letter, a receipt or a sign. Vision models see the image, and every model gets the text found in it. |
+| 📄 **Reads your documents** | Attach PDFs, Word files, text, Markdown, RTF, HTML, CSV or JSON, or scan paper with the document camera (tables come through as tables). Scanned PDFs are read with on-device text recognition. |
+| 📸 **Understands photos** | Snap a letter, a receipt or a sign. Vision models see the image, and every model gets the text found in it. One-tap Describe, Caption, Alt text, Read text and Compare (two photos). |
+| 🔎 **Any MLX model** | Search Hugging Face or paste a link. Pocketfire checks the architecture against MLX Swift, shows memory needs and other quantizations *before* you download. |
+| 🧩 **LoRA adapters** | Apply adapters from Hugging Face, or train your own on the iPhone from examples or your chats (experimental). |
 | 🧠 **32 curated models** | Qwen 3 & 3.5, Gemma 3 & 4, Llama 3, Mistral, Phi-4, DeepSeek R1, Granite, LFM2.5 and more, from 335 MB to 6 GB. Each one gets a "Runs well / Tight fit" badge for *your* device. |
 | 📚 **Library** | Save documents once, then tap one to start a chat about it. |
-| 🎛 **You're in control** | Per-chat system prompt, temperature and reply length, plus a context meter and optional speed stats (tokens/sec, time to first token). |
+| 🎛 **You're in control** | Per-chat system prompt, temperature, top-p and reply length, a Continue button for cut-off replies, a context meter, live memory use and speed stats. |
+| 🛠 **Developer tools** | Raw prompt inspector, chat template editor, tokenizer playground, tool-calling playground, side-by-side model comparison and per-file storage. |
 | 🗣 **Frank by default** | The default prompt treats you like an adult: health, law, drugs and money are answered factually, without lectures. |
 | ⚡️ **Siri & Shortcuts** | "Ask Pocketfire" from Shortcuts, Siri or a Home Screen quick action. |
 | 🌗 **Feels native** | SwiftUI, Dark Mode, Dynamic Type, VoiceOver labels and haptics, with no web views anywhere. |
@@ -159,18 +162,23 @@ flowchart LR
 pocketfire/
 ├── Pocketfire/                     # The iOS app
 │   ├── App/                        # App entry, AppModel (state), persistence, Siri/Shortcuts, settings keys
-│   ├── Engine/                     # 🔥 The AI: MLXReplyEngine, ModelStore (downloads), tokenizer bridge
-│   ├── Attachments/                # PDF/Word/photo readers (PDFKit, Vision OCR), attach sheet, camera
+│   ├── Engine/                     # 🔥 The AI: MLXReplyEngine, ModelStore (downloads), tokenizer bridge,
+│   │                               #    architecture check, prompt/tokenizer tools, tool calling
+│   ├── Adapters/                   # LoRA adapters and on-device fine-tuning
+│   ├── Attachments/                # PDF/Word/photo readers (PDFKit, Vision OCR), document scanner, camera
 │   ├── Features/
 │   │   ├── Chats/                  # Chat list, chat screen, per-chat settings
-│   │   ├── Models/                 # Catalog browser and model details
+│   │   ├── Models/                 # Catalog browser, Hugging Face search and model details
+│   │   ├── DevTools/               # Raw prompt inspector, chat template editor, tokenizer playground
+│   │   ├── Playground/             # Tool calling, model comparison, storage manager
+│   │   ├── Translate/              # Translate any screen (Visual Intelligence, Action Button)
 │   │   ├── Library/                # Saved documents
 │   │   ├── Onboarding/             # First-launch experience
 │   │   └── Settings/               # Settings, system prompt editor, Hugging Face token
 │   ├── Mock/                       # Sample data for previews and screenshot "demo mode"
 │   └── Resources/                  # Assets, privacy manifest, privacy policy
 ├── Packages/PocketfireKit/         # Swift package, testable without the app
-│   ├── Sources/ModelHub/           # Catalog, device fit, Hugging Face client, file selection
+│   ├── Sources/ModelHub/           # Catalog, device fit, Hugging Face client and search, config parsing
 │   │   └── Resources/catalog.json  # ← the model list. Easiest place to contribute!
 │   ├── Sources/DesignSystem/       # Colors, type, composer, message bubbles, model cards
 │   └── Tests/                      # Swift Testing suites
@@ -207,6 +215,11 @@ pocketfire/
 - [x] ⏱ Benchmark mode: one prompt across your models, tokens/sec recorded
 - [x] 🌍 **Translate anything on screen**, offline with your own model: take a screenshot and tap *Translate with Pocketfire* in Visual Intelligence (no setup), or add a one-press Action Button popup (iOS 27). See Settings ▸ Translate any screen
 - [x] 🚀 TestFlight uploads from GitHub Actions ([RELEASING.md](RELEASING.md))
+- [x] 🔎 Hugging Face search and links for any MLX model, with an architecture check, memory estimate and other quantizations before download
+- [x] 🎛 Top-p, Continue, raw prompt inspector, chat template editor, tokenizer playground, live memory and a "no network" indicator while generating
+- [x] 📑 Document scanning with tables kept as tables, and one-tap photo prompts (caption, alt text, compare)
+- [x] 🛠 Tool-calling playground, side-by-side model comparison and per-file storage management
+- [x] 🧩 LoRA adapters from Hugging Face, and experimental on-device LoRA fine-tuning
 
 **Next**
 
