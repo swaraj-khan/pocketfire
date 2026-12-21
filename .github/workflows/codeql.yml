@@ -31,14 +31,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install the Metal Toolchain
+        if: matrix.language == 'swift'
+        # Before CodeQL init: its build tracer hooks every later process and breaks this download.
+        run: xcodebuild -downloadComponent MetalToolchain
+
       - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-
-      - name: Install the Metal Toolchain
-        if: matrix.language == 'swift'
-        run: xcodebuild -downloadComponent MetalToolchain
 
       - name: Build the app (no signing)
         if: matrix.language == 'swift'
