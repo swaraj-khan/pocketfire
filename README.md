@@ -15,6 +15,7 @@
   <a href="#-quick-start"><strong>Quick start</strong></a> ·
   <a href="#-how-it-works"><strong>How it works</strong></a> ·
   <a href="CONTRIBUTING.md"><strong>Contribute</strong></a> ·
+  <a href="https://discord.gg/4T6mETUaSz"><strong>Discord</strong></a> ·
   <a href="https://github.com/sponsors/swaraj-khan"><strong>Sponsor</strong></a>
 </p>
 
@@ -237,6 +238,8 @@ Want one of these? Comment on its issue, or grab it and open a PR.
 ## 🤝 Contributing
 
 Pocketfire is built in the open, and **first-time contributors are genuinely welcome.** You don't need to be an ML expert. Most of the app is plain SwiftUI.
+
+**Questions or ideas?** Join the [Pocketfire Discord](https://discord.gg/4T6mETUaSz) to get help, share feedback and hear when the TestFlight beta opens.
 
 **Good ways to start:**
 
