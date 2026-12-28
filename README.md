@@ -119,7 +119,7 @@ The people testing Pocketfire before launch. Thank you!
 <p><sub>Your profile could be first. See below.</sub></p>
 <!-- BETA-TESTERS:END -->
 
-**Want your profile here?** It's opt-in. Once you're testing, post your GitHub username in `#testflight-access` and say you'd like to be listed, or open a pull request that runs `scripts/add-beta-tester.sh <your-github-username>`. Only your public GitHub avatar and username are shown, never your email or Discord details. Ask on Discord to be removed at any time.
+**Want your profile here?** It's opt-in. Once you're testing, post your GitHub username in `#testflight-access` and say you'd like to be listed, or open a pull request that runs `scripts/add-beta-tester.sh <your-github-username>` (it updates this list and the website). Only your public GitHub avatar and username are shown, never your email or Discord details. Ask on Discord to be removed at any time.
 
 ---
 

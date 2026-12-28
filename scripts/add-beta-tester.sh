@@ -1,5 +1,6 @@
 #!/bin/sh
-# Adds a beta tester's GitHub avatar to the "Beta testers" wall in README.md.
+# Adds a beta tester's GitHub avatar to the "Beta testers" wall in README.md and on the website
+# (docs/index.html).
 #
 # Only add people who asked to be listed. Just their public GitHub avatar and username are shown.
 #
@@ -18,23 +19,31 @@ if ! printf '%s' "$USER_NAME" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9]|-[A-Za-z0-9])
     echo "\"$USER_NAME\" isn't a valid GitHub username." >&2
     exit 1
 fi
-if ! grep -q 'BETA-TESTERS:END' README.md; then
-    echo "README.md has no BETA-TESTERS markers." >&2
-    exit 1
-fi
-if grep -qi "href=\"https://github.com/$USER_NAME\" title=" README.md; then
-    echo "@$USER_NAME is already listed."
-    exit 0
-fi
+README_ENTRY="<a href=\"https://github.com/$USER_NAME\" title=\"@$USER_NAME\"><img src=\"https://github.com/$USER_NAME.png?size=96\" width=\"48\" height=\"48\" alt=\"@$USER_NAME\"></a>"
+SITE_ENTRY="<a href=\"https://github.com/$USER_NAME\" title=\"@$USER_NAME\"><img src=\"https://github.com/$USER_NAME.png?size=96\" alt=\"@$USER_NAME\" loading=\"lazy\"></a>"
 
-ENTRY="<a href=\"https://github.com/$USER_NAME\" title=\"@$USER_NAME\"><img src=\"https://github.com/$USER_NAME.png?size=96\" width=\"48\" height=\"48\" alt=\"@$USER_NAME\"></a>"
+# add_to <file> <entry>: drops the "Your profile could be first" placeholder and adds the avatar just
+# before the end marker, unless the person is already listed.
+add_to() {
+    file="$1"
+    entry="$2"
+    if ! grep -q 'BETA-TESTERS:END' "$file"; then
+        echo "$file has no BETA-TESTERS markers." >&2
+        exit 1
+    fi
+    if grep -qi "href=\"https://github.com/$USER_NAME\" title=" "$file"; then
+        echo "@$USER_NAME is already listed in $file."
+        return
+    fi
+    awk -v entry="$entry" '
+        /BETA-TESTERS:START/ { inside = 1; print; next }
+        inside && /Your profile could be first/ { next }
+        inside && /BETA-TESTERS:END/ { print entry; inside = 0 }
+        { print }
+    ' "$file" > "$file.tmp"
+    mv "$file.tmp" "$file"
+    echo "Added @$USER_NAME to $file."
+}
 
-# Drop the "Your profile could be first" placeholder, then add the avatar just before the end marker.
-awk -v entry="$ENTRY" '
-    /BETA-TESTERS:START/ { inside = 1; print; next }
-    inside && /Your profile could be first/ { next }
-    inside && /BETA-TESTERS:END/ { print entry; inside = 0 }
-    { print }
-' README.md > README.md.tmp
-mv README.md.tmp README.md
-echo "Added @$USER_NAME to the beta testers in README.md."
+add_to README.md "$README_ENTRY"
+add_to docs/index.html "$SITE_ENTRY"

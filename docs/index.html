@@ -112,6 +112,16 @@
     .road li.done::before { content: "✓ "; color: #2E8A5B; font-weight: 800; }
     .road li.next::before { content: "○ "; color: var(--ember); font-weight: 800; }
 
+    /* Beta */
+    .beta { background: var(--surface); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .beta .cta { margin-top: 28px; }
+    .beta .note { color: var(--muted); font-size: 15px; margin-top: 18px; }
+    .beta code { white-space: nowrap; }
+    .testers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; }
+    .testers img { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--line); display: block; }
+    .testers a:hover img { border-color: var(--ember); }
+    .testers .empty { color: var(--muted); font-size: 15px; }
+
     /* Join */
     .join { text-align: center; background:
       radial-gradient(700px 300px at 50% 0%, rgba(242,104,60,.18), transparent 70%); }
@@ -132,6 +142,7 @@
       <li><a href="#features">Features</a></li>
       <li><a href="#story">Story</a></li>
       <li><a href="#how">How it works</a></li>
+      <li><a href="#beta">Beta</a></li>
       <li><a href="#start">Get it</a></li>
       <li><a class="btn btn-primary btn-small" href="https://github.com/swaraj-khan/pocketfire">★ Star on GitHub</a></li>
     </ul>
@@ -145,8 +156,9 @@
       <div class="tagline">A campfire in your pocket.</div>
       <p class="sub">Private AI that runs entirely on your iPhone. Chat, read documents and understand photos with Qwen, Gemma, Llama and 30+ open models, with no cloud, no account and no signal needed.</p>
       <div class="cta">
-        <a class="btn btn-primary" href="https://github.com/swaraj-khan/pocketfire">★ Star on GitHub</a>
-        <a class="btn btn-ghost" href="#start">Build it on your iPhone →</a>
+        <a class="btn btn-primary" href="#beta">🧪 Join the TestFlight beta</a>
+        <a class="btn btn-ghost" href="https://github.com/swaraj-khan/pocketfire">★ Star on GitHub</a>
+        <a class="btn btn-ghost" href="#start">Build it yourself →</a>
       </div>
       <div class="chips">
         <span class="chip">🔒 100% on-device</span>
@@ -222,11 +234,37 @@
   </div>
 </section>
 
-<section id="start" style="padding-top: 0">
+<section id="beta" class="beta">
+  <div class="wrap">
+    <div class="eyebrow">Beta</div>
+    <h2>Try it now on TestFlight.</h2>
+    <p class="lead">Pocketfire is in public beta. Beta testers get new builds first and help decide what ships. All you need is an iPhone on iOS 18 or later. No Mac required.</p>
+    <div class="steps">
+      <div class="step"><div><h3>Join the Discord</h3><p>Hop into the <a href="https://discord.gg/4T6mETUaSz">Pocketfire Discord</a>.</p></div></div>
+      <div class="step"><div><h3>Press Request access</h3><p>In <code>#testflight-access</code>, a short private form asks for the email to send the invite to, your iPhone model and iOS version, what you'd use Pocketfire for, and whether you'll report bugs. Only the developer sees it, and your email is never posted in a channel.</p></div></div>
+      <div class="step"><div><h3>Accept Apple's invite</h3><p>When you're approved, Apple emails you. Install <a href="https://apps.apple.com/app/testflight/id899247664">TestFlight</a>, open the email and tap <em>View in TestFlight</em>, then <em>Install</em>.</p></div></div>
+      <div class="step"><div><h3>Tell us what you find</h3><p>Use <em>Send Beta Feedback</em> in TestFlight, or post in the Discord. Crashes, slow models and confusing screens all help.</p></div></div>
+    </div>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://discord.gg/4T6mETUaSz">Request an invite on Discord →</a>
+    </div>
+    <p class="note">Places are limited, so requests are approved in batches. See what the form collects in the <a href="beta-privacy.html">beta request privacy notice</a> and <a href="beta-terms.html">terms</a>.</p>
+
+    <h3 style="margin-top: 44px; font-size: 22px">🔥 Beta testers</h3>
+    <p style="color: var(--muted); margin: 6px 0 0">The people testing Pocketfire before launch. Thank you! Listing is opt-in: once you're testing, post your GitHub username in <code>#testflight-access</code> and ask to be shown. Only your public GitHub avatar and username appear.</p>
+    <div class="testers">
+<!-- BETA-TESTERS:START (add people with scripts/add-beta-tester.sh; only list people who asked to be shown) -->
+<span class="empty">Your profile could be first.</span>
+<!-- BETA-TESTERS:END -->
+    </div>
+  </div>
+</section>
+
+<section id="start">
   <div class="wrap">
     <div class="eyebrow">Get it</div>
-    <h2>Build it on your iPhone in five minutes.</h2>
-    <p class="lead">You need a Mac with Xcode 27, an iPhone on iOS 18 or later, and a free Apple ID. An App Store version, a one-time purchase that funds development, is coming soon.</p>
+    <h2>Or build it yourself in five minutes.</h2>
+    <p class="lead">You need a Mac with Xcode 27, an iPhone on iOS 18 or later, and a free Apple ID. Rather not build it? <a href="#beta">Join the TestFlight beta</a>. An App Store version, a one-time purchase that funds development, is coming soon.</p>
 <pre><span class="c"># get the code and the project generator</span>
 git clone https://github.com/swaraj-khan/pocketfire.git && cd pocketfire
 brew install xcodegen
@@ -260,6 +298,7 @@ xcodegen generate && open Pocketfire.xcodeproj   <span class="c"># then ⌘R on 
       <li class="done">Document scanning and photo presets</li>
       <li class="done">Tool calling and model comparison</li>
       <li class="done">LoRA adapters and on-device fine-tuning</li>
+      <li class="done">Public TestFlight beta</li>
       <li class="next">Thinking view for reasoning models</li>
       <li class="next">Share extension</li>
       <li class="next">Widgets and Control Center</li>
@@ -275,7 +314,7 @@ xcodegen generate && open Pocketfire.xcodeproj   <span class="c"># then ⌘R on 
     <div class="cta">
       <a class="btn btn-primary" href="https://github.com/swaraj-khan/pocketfire">★ Star on GitHub</a>
       <a class="btn btn-ghost" href="https://github.com/swaraj-khan/pocketfire/blob/main/CONTRIBUTING.md">Contribute</a>
-      <a class="btn btn-ghost" href="https://discord.gg/4T6mETUaSz">Join the Discord</a>
+      <a class="btn btn-ghost" href="https://discord.gg/4T6mETUaSz">Join the Discord &amp; beta</a>
       <a class="btn btn-ghost" href="https://github.com/swaraj-khan/pocketfire/discussions">GitHub Discussions</a>
       <a class="btn btn-ghost" href="https://github.com/sponsors/swaraj-khan">💛 Sponsor</a>
     </div>
