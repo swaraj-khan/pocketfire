@@ -146,11 +146,12 @@ export async function api(path, { method = "GET", token, body } = {}) {
     body: body && JSON.stringify(body),
   });
   if (!response.ok) {
-    // Discord's error code only: the full reply can quote what someone typed.
-    const { code } = await response.json().catch(() => ({}));
+    // The message has Discord's error code only: `details` can quote what someone typed, so don't log it.
+    const { code, errors: details } = await response.json().catch(() => ({}));
     throw Object.assign(new Error(`Discord ${method} failed: HTTP ${response.status}, code ${code}`), {
       status: response.status,
       code,
+      details,
     });
   }
   return response.status === 204 ? null : response.json();

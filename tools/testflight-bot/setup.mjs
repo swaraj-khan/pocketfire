@@ -86,9 +86,12 @@ async function main() {
       await api("/applications/@me", { method: "PATCH", token, body: { interactions_endpoint_url: url } });
       break;
     } catch (error) {
-      if (error.status !== 400 || attempt === 12) throw error;
-      console.log("Waiting for the new address to come online…");
-      await new Promise((done) => setTimeout(done, 10_000));
+      if (error.status !== 400) throw error;
+      if (attempt === 20) {
+        throw new Error(`Discord still won't accept ${url}:\n${JSON.stringify(error.details, null, 2)}\nWait a few minutes, then run setup again.`);
+      }
+      console.log("Waiting for Discord to reach the new address… (this can take 5 minutes)");
+      await new Promise((done) => setTimeout(done, 15_000));
     }
   }
 
