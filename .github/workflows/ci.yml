@@ -14,11 +14,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # macOS runners are often in short supply, and a job that waits too long for one is cancelled.
+  # This quick Linux job checks whether the tested package changed, so changes that can't affect the
+  # tests (website, docs, bots, the app target) don't need a Mac at all.
+  changes:
+    name: Check for package changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      package: ${{ steps.diff.outputs.package }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then base="$PR_BASE"; else base="$PUSH_BEFORE"; fi
+          # Run the tests when the base is unknown (e.g. a new branch) rather than skip them by mistake.
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "package=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$base" HEAD)
+          echo "$files"
+          if echo "$files" | grep -q '^Packages/'; then
+            echo "package=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "package=false" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
     # Keep this name: branch protection requires a check called "PocketfireKit tests".
+    # When it's skipped because the package didn't change, GitHub counts the check as passed.
     name: PocketfireKit tests
-    # macos-15 runners are being retired and often have no free machines, which left runs queued
-    # until GitHub cancelled them. macos-26 is the current standard image.
+    needs: changes
+    if: needs.changes.outputs.package == 'true'
     runs-on: macos-26
     timeout-minutes: 15
     steps:
