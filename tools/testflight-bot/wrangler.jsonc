@@ -1,0 +1,15 @@
+{
+  "name": "pocketfire-testflight-bot",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "vars": {
+    // Stop taking new requests at this number.
+    "MAX_TESTERS": "9990"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }]
+  // Secrets, set by setup.mjs: DISCORD_BOT_TOKEN, DISCORD_PUBLIC_KEY, OWNER_ID
+}
