@@ -105,8 +105,8 @@ final class BackgroundDownloader: NSObject, @unchecked Sendable {
                 continue
             }
             let resumeURL = ModelStore.resumeDataURL(forStaging: Self.absoluteURL(forRelativePath: description))
-            download.cancel { data in
-                if let data { try? data.write(to: resumeURL) }
+            if let data = await download.cancelByProducingResumeData() {
+                try? data.write(to: resumeURL)
             }
         }
     }
