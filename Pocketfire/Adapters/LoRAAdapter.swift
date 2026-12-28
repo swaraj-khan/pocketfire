@@ -72,6 +72,7 @@ enum AdapterStore {
     static func download(repo: String, into id: UUID, token: String?) async throws -> String? {
         try NetworkPolicy.ensureAllowed()
         let client = HuggingFaceClient()
+        try await client.ensureAllowed(repo: repo, token: token, isAdapter: true)
         let files = try await client.listFiles(repo: repo, token: token)
         let names = Set(files.map(\.path))
         guard names.contains("adapter_config.json"), let weights = weightFileNames.first(where: names.contains) else {

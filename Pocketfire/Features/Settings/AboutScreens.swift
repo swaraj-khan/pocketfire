@@ -116,9 +116,24 @@ struct PrivacyPromiseView: View {
 
                 section("What uses the internet") {
                     ExplainerRow(
+                        symbol: "magnifyingglass",
+                        title: "Searching and model details",
+                        text: "When you search for models, what you type is sent to huggingface.co. Opening a model loads its files, settings and license from there."
+                    )
+                    ExplainerRow(
                         symbol: "arrow.down.circle",
-                        title: "Downloading models",
-                        text: "Pocketfire connects to huggingface.co only to download models, and to check your Hugging Face token if you add one. Nothing about your chats is included."
+                        title: "Downloads and your token",
+                        text: "Models and adapters you choose are downloaded from huggingface.co, and your Hugging Face token is checked there if you add one."
+                    )
+                    ExplainerRow(
+                        symbol: "lock",
+                        title: "Never your chats",
+                        text: "Your chats, documents and photos are never included in any of these requests."
+                    )
+                    ExplainerRow(
+                        symbol: "envelope",
+                        title: "Emailing support",
+                        text: "Contact support and Report reply open an email in your mail app. Only what's in the email you choose to send is shared."
                     )
                     ExplainerRow(
                         symbol: "wifi.slash",

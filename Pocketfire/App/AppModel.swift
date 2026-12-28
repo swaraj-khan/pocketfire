@@ -307,7 +307,8 @@ final class AppModel {
                 try await self.modelStore.download(
                     modelID: model.id,
                     token: self.huggingFace.token,
-                    allowCellular: allowCellular
+                    allowCellular: allowCellular,
+                    checkContentPolicy: !self.isCurated(model)
                 ) { [weak self] progress in
                     guard let self, case .downloading = self.installStates[model.id] else { return }
                     self.installStates[model.id] = .downloading(progress: min(progress, 0.99))
@@ -318,6 +319,10 @@ final class AppModel {
                 }
             } catch is CancellationError {
                 self.installStates[model.id] = .notInstalled
+            } catch let error as ContentPolicy.BlockedError {
+                self.installStates[model.id] = .notInstalled
+                self.refusedModelIDs.insert(model.id)
+                self.alertMessage = "Couldn't download \(model.name). \(error.localizedDescription)"
             } catch let error as URLError where error.code == .cancelled {
                 self.installStates[model.id] = .notInstalled
             } catch {
@@ -374,6 +379,10 @@ final class AppModel {
     }
 
     // MARK: Added models
+
+    /// Models whose download was refused because their Hugging Face tags mark them as uncensored or
+    /// adult (`ContentPolicy`). The name alone doesn't show it, so the detail screen asks here.
+    private(set) var refusedModelIDs: Set<String> = []
 
     /// True for models from the curated catalog; false for ones added from Hugging Face.
     func isCurated(_ model: CatalogModel) -> Bool {

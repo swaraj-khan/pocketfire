@@ -111,6 +111,14 @@ final class BackgroundDownloader: NSObject, @unchecked Sendable {
         }
     }
 
+    /// Cancels the transfers writing under `prefix` (a path from `relativePath(for:)`), without keeping
+    /// resume data. Used when a download is refused and its files are thrown away.
+    func cancel(underRelativePath prefix: String) async {
+        for task in await session.allTasks where task.taskDescription?.hasPrefix(prefix) == true {
+            task.cancel()
+        }
+    }
+
     /// Paths are stored relative to Application Support, because the app's container path can change
     /// between launches (for example after an update).
     static func relativePath(for url: URL) -> String {

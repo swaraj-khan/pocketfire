@@ -30,6 +30,9 @@ struct ChatView: View {
     @State private var replyError: String?
     /// The user message being edited. Sending creates a new branch from it instead of replacing it.
     @State private var editingMessageID: ChatMessage.ID?
+    /// The reply being reported, while the reasons to pick from are showing.
+    @State private var reportedMessage: ChatMessage?
+    @State private var reportEmail: SupportEmail?
 
     private var isGenerating: Bool { streamingMessageID != nil }
 
@@ -155,6 +158,23 @@ struct ChatView: View {
             } message: {
                 Text(replyError ?? "")
             }
+            .confirmationDialog(
+                "Why are you reporting this reply?",
+                isPresented: Binding(get: { reportedMessage != nil }, set: { if !$0 { reportedMessage = nil } }),
+                titleVisibility: .visible,
+                presenting: reportedMessage
+            ) { message in
+                ForEach(ReportReason.allCases) { reason in
+                    Button(reason.rawValue) {
+                        // Replies saved before the model was recorded fall back to the chat's model.
+                        reportEmail = .report(reason, modelID: message.modelID ?? activeModel?.id)
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("This opens an email to Pocketfire support with the reason, model and app version. Nothing from your chat is added. To share the reply, copy it first and paste it into the email.")
+            }
+            .supportEmail($reportEmail)
             .onAppear(perform: takePendingDraft)
             .onChange(of: conversation.pendingDraft) { takePendingDraft() }
             .onChange(of: conversation.pendingAttachments) { takePendingDraft() }
@@ -508,6 +528,7 @@ struct ChatView: View {
                 Button("Continue", systemImage: "text.append") { generateReply(continuing: true) }
                     .disabled(isGenerating || message.text.isEmpty)
             }
+            Button("Report reply", systemImage: "exclamationmark.bubble") { reportedMessage = message }
         case .user:
             Button("Edit and resend", systemImage: "pencil") { edit(message) }
                 .disabled(isGenerating)
@@ -673,6 +694,7 @@ struct ChatView: View {
             request = appModel.replyRequest(for: conversation, model: model, systemPrompt: effectiveSystemPrompt)
             var reply = ChatMessage(role: .assistant, text: "")
             reply.isJSONReply = conversation.outputFormat.isJSON ? true : nil
+            reply.modelID = model.id
             conversation.messages.append(reply)
             replyID = reply.id
             baseText = ""

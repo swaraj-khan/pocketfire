@@ -45,7 +45,6 @@ struct RepoInspection: Equatable {
     let model: CatalogModel
     let config: ModelConfigSummary
     let support: ModelSupport.Result
-    let looksUncensored: Bool
     /// Same model at other quantizations, from mlx-community.
     var variants: [HubModelSummary]
 
@@ -55,7 +54,7 @@ struct RepoInspection: Equatable {
     private static let cacheLifetime: TimeInterval = 10 * 60
 
     /// Loads the repo's details, file list and config, and checks the architecture. Results are reused
-    /// for 10 minutes.
+    /// for 10 minutes. Throws `ContentPolicy.BlockedError` for uncensored and adult models.
     @MainActor
     static func load(repo: String, appModel: AppModel) async throws -> RepoInspection {
         if let cached = cache[repo], Date.now.timeIntervalSince(cached.loadedAt) < cacheLifetime {
@@ -68,6 +67,8 @@ struct RepoInspection: Equatable {
 
     @MainActor
     private static func fetch(repo: String, appModel: AppModel) async throws -> RepoInspection {
+        // The name alone is enough to refuse, without asking Hugging Face anything.
+        guard !ContentPolicy.isBlocked(repo: repo) else { throw ContentPolicy.BlockedError() }
         try NetworkPolicy.ensureAllowed()
         let client = HuggingFaceClient()
         let token = appModel.huggingFace.token
@@ -75,6 +76,7 @@ struct RepoInspection: Equatable {
         async let filesTask = client.listFiles(repo: repo, token: token)
         async let configTask = client.fetchConfig(repo: repo, token: token)
         let info = await infoTask
+        if info?.looksUncensored == true { throw ContentPolicy.BlockedError() }
         let files = ModelFiles.required(from: try await filesTask)
         guard files.contains(where: { $0.path.hasSuffix(".safetensors") }) else { throw ModelStore.StoreError.noWeights }
         let config = try ModelConfigSummary.parse(try await configTask)
@@ -88,7 +90,6 @@ struct RepoInspection: Equatable {
         let siblings = (try? await client.searchModels(query: ModelVariants.baseName(of: name), limit: 40)) ?? []
         return RepoInspection(
             model: model, config: config, support: support,
-            looksUncensored: info?.looksUncensored ?? HubModelSummary(id: repo).looksUncensored,
             variants: ModelVariants.siblings(of: repo, in: siblings)
         )
     }

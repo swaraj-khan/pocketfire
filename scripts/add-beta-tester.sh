@@ -27,10 +27,6 @@ SITE_ENTRY="<a href=\"https://github.com/$USER_NAME\" title=\"@$USER_NAME\"><img
 add_to() {
     file="$1"
     entry="$2"
-    if ! grep -q 'BETA-TESTERS:END' "$file"; then
-        echo "$file has no BETA-TESTERS markers." >&2
-        exit 1
-    fi
     if grep -qi "href=\"https://github.com/$USER_NAME\" title=" "$file"; then
         echo "@$USER_NAME is already listed in $file."
         return
@@ -44,6 +40,14 @@ add_to() {
     mv "$file.tmp" "$file"
     echo "Added @$USER_NAME to $file."
 }
+
+# Check both files first, so a missing marker can't leave one list updated and the other not.
+for file in README.md docs/index.html; do
+    if ! grep -q 'BETA-TESTERS:END' "$file"; then
+        echo "$file has no BETA-TESTERS markers." >&2
+        exit 1
+    fi
+done
 
 add_to README.md "$README_ENTRY"
 add_to docs/index.html "$SITE_ENTRY"

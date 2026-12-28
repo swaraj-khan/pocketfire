@@ -21,6 +21,11 @@ struct ModelDetailView: View {
     @State private var loadedVariants: [HubModelSummary] = []
 
     private var isCurated: Bool { appModel.isCurated(model) }
+    /// An uncensored or adult model added before Pocketfire blocked them. If it's already downloaded
+    /// it stays usable; otherwise it can't be downloaded.
+    private var isBlocked: Bool {
+        !isCurated && (ContentPolicy.isBlocked(repo: model.id) || appModel.refusedModelIDs.contains(model.id))
+    }
     private var isSupported: Bool { inspection?.support.isSupported ?? true }
     private var variants: [HubModelSummary] { inspection?.variants ?? loadedVariants }
 
@@ -73,7 +78,7 @@ struct ModelDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Models outside Pocketfire's picks come straight from Hugging Face. Some have their safety training removed and can produce unfiltered or adult content. Confirm you're 18 or older to download them.")
+            Text("Models outside Pocketfire's picks come straight from Hugging Face and aren't reviewed by Pocketfire. They can give wrong, offensive or unexpected answers. Confirm you're 18 or older to download them.")
         }
         .sensoryFeedback(.success, trigger: state) { old, new in
             hapticsEnabled && old != .installed && new == .installed
@@ -408,24 +413,35 @@ struct ModelDetailView: View {
         appModel.download(model)
     }
 
+    private var downloadButton: some View {
+        Button(appModel.hasPartialDownload(model) ? "Resume download" : "Download \(model.formattedSize)") {
+            if !isCurated && !confirmedAdult {
+                showAgeGate = true
+            } else {
+                startDownload()
+            }
+        }
+        .buttonStyle(.ember)
+        .disabled(
+            offlineMode || fit == .tooLarge || appModel.needsLicenseAcceptance(model)
+                || !appModel.hasRoomToDownload(model) || !isSupported
+        )
+    }
+
     @ViewBuilder
     private var actions: some View {
         switch state {
         case .notInstalled:
             VStack(spacing: 8) {
-                Button(appModel.hasPartialDownload(model) ? "Resume download" : "Download \(model.formattedSize)") {
-                    if !isCurated && !confirmedAdult {
-                        showAgeGate = true
-                    } else {
-                        startDownload()
-                    }
+                if isBlocked {
+                    Label("This model isn't available in Pocketfire", systemImage: "nosign")
+                        .font(.headline)
+                        .foregroundStyle(Palette.textSecondary)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                } else {
+                    downloadButton
                 }
-                    .buttonStyle(.ember)
-                    .disabled(
-                        offlineMode || fit == .tooLarge || appModel.needsLicenseAcceptance(model)
-                            || !appModel.hasRoomToDownload(model) || !isSupported
-                    )
-                if offlineMode {
+                if offlineMode && !isBlocked {
                     Label("Offline mode is on. Turn it off in Settings ▸ Privacy to download.", systemImage: "wifi.slash")
                         .font(.footnote)
                         .foregroundStyle(Palette.textSecondary)

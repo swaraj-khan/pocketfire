@@ -33,8 +33,8 @@ public struct HubModelSummary: Decodable, Sendable, Hashable, Identifiable {
     /// "Qwen3-1.7B-4bit" from "mlx-community/Qwen3-1.7B-4bit".
     public var name: String { id.split(separator: "/").last.map(String.init) ?? id }
 
-    /// True when the repo name or tags suggest a model with its safety training removed.
-    public var looksUncensored: Bool { HubModelInfo.looksUncensored(id: id, tags: tags ?? []) }
+    /// True when the repo name or tags suggest an uncensored or adult model. See `ContentPolicy`.
+    public var looksUncensored: Bool { ContentPolicy.isBlocked(repo: id, tags: tags ?? []) }
 }
 
 /// Details of one model repo from `/api/models/<repo>`.
@@ -76,11 +76,32 @@ public struct HubModelInfo: Decodable, Sendable, Equatable {
         license = (try? container.decode(CardData.self, forKey: .cardData))?.license
     }
 
-    public var looksUncensored: Bool { Self.looksUncensored(id: id, tags: tags) }
+    public var looksUncensored: Bool { ContentPolicy.isBlocked(repo: id, tags: tags) }
+}
 
-    static func looksUncensored(id: String, tags: [String]) -> Bool {
-        let haystack = ([id] + tags).joined(separator: " ").lowercased()
-        return ["uncensored", "abliterated", "nsfw", "unfiltered", "lewd", "erotic"].contains { haystack.contains($0) }
+/// Models and adapters Pocketfire won't offer or download: ones whose repo name or tags say they're
+/// uncensored or made for adult content. They're left out of search, and downloads of them refuse to
+/// start. Ones already on the device are kept.
+public enum ContentPolicy {
+    /// Words in a repo name or tag that mark an uncensored or adult model.
+    /// `not-for-all-audiences` is the tag Hugging Face itself uses for adult content.
+    static let blockedTerms = ["uncensored", "abliterated", "nsfw", "unfiltered", "lewd", "erotic", "not-for-all-audiences"]
+
+    public static func isBlocked(repo: String, tags: [String] = []) -> Bool {
+        let haystack = ([repo] + tags).joined(separator: " ").lowercased()
+        return blockedTerms.contains { haystack.contains($0) }
+    }
+
+    public struct BlockedError: LocalizedError, Equatable {
+        public let isAdapter: Bool
+
+        public init(isAdapter: Bool = false) {
+            self.isAdapter = isAdapter
+        }
+
+        public var errorDescription: String? {
+            isAdapter ? "This adapter isn't available in Pocketfire." : "This model isn't available in Pocketfire."
+        }
     }
 }
 
@@ -159,7 +180,8 @@ public enum ModelVariants {
         let org = repo.split(separator: "/").first.map(String.init) ?? ""
         let base = baseName(of: repo.split(separator: "/").last.map(String.init) ?? repo).lowercased()
         return results.filter { candidate in
-            candidate.id != repo
+            !candidate.looksUncensored
+                && candidate.id != repo
                 && candidate.id.hasPrefix(org + "/")
                 && baseName(of: candidate.name).lowercased() == base
                 && quantizationLabel(ofName: candidate.name) != nil
@@ -171,7 +193,8 @@ extension HuggingFaceClient {
     /// Organization whose repos are converted for MLX.
     public static let mlxCommunity = "mlx-community"
 
-    /// Searches MLX models, most downloaded first. Pass `author: nil` to search every organization's
+    /// Searches MLX models, most downloaded first. Uncensored and adult models (`ContentPolicy`) are
+    /// left out. Pass `author: nil` to search every organization's
     /// MLX-tagged repos.
     public func searchModels(
         query: String, author: String? = HuggingFaceClient.mlxCommunity, limit: Int = 30
@@ -191,13 +214,32 @@ extension HuggingFaceClient {
         let (data, response) = try await session.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else { throw HuggingFaceError.badResponse(statusCode: status) }
-        return try JSONDecoder().decode([HubModelSummary].self, from: data).filter(\.isChatModel)
+        return try JSONDecoder().decode([HubModelSummary].self, from: data).filter { $0.isChatModel && !$0.looksUncensored }
+    }
+
+    /// Throws `ContentPolicy.BlockedError` for a repo Pocketfire won't download. Checks the repo's
+    /// name, then its tags; when the tags can't be loaded (offline, gated, server error), the name
+    /// check alone decides.
+    /// The tag lookup gives up after a few seconds, so a slow Hub doesn't hold up the download.
+    public func ensureAllowed(repo: String, token: String?, isAdapter: Bool = false) async throws {
+        guard !ContentPolicy.isBlocked(repo: repo) else { throw ContentPolicy.BlockedError(isAdapter: isAdapter) }
+        let info: HubModelInfo?
+        do {
+            info = try await modelInfo(repo: repo, token: token, timeout: 8)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch {
+            info = nil
+        }
+        if info?.looksUncensored == true { throw ContentPolicy.BlockedError(isAdapter: isAdapter) }
     }
 
     /// Repo details: gating, license and tags.
-    public func modelInfo(repo: String, token: String?) async throws -> HubModelInfo {
+    public func modelInfo(repo: String, token: String?, timeout: TimeInterval = 20) async throws -> HubModelInfo {
         var request = Self.authorize(URLRequest(url: baseURL.appending(path: "api/models/\(repo)")), token: token)
-        request.timeoutInterval = 20
+        request.timeoutInterval = timeout
         let (data, response) = try await session.data(for: request)
         switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
         case 200: return try JSONDecoder().decode(HubModelInfo.self, from: data)

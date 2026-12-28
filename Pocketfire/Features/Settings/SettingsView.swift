@@ -3,9 +3,10 @@ import ModelHub
 import SwiftUI
 
 enum AppLinks {
-    /// Public repository. Hidden in Settings while `nil`: App Review rejects broken links.
-    /// TODO: Set this once the GitHub repo is public.
-    static let sourceCode: URL? = nil
+    /// Public repository.
+    static let sourceCode = URL(string: "https://github.com/swaraj-khan/pocketfire")!
+    /// Where support emails and reply reports go.
+    static let supportEmail = "swarajkhan0007@gmail.com"
 }
 
 struct SettingsView: View {
@@ -20,13 +21,9 @@ struct SettingsView: View {
     @AppStorage(AppLock.enabledKey) private var appLockEnabled = false
 
     @State private var confirmDeleteChats = false
+    @State private var supportEmail: SupportEmail?
 
-    private var appVersion: String {
-        let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? "—"
-        let build = info?["CFBundleVersion"] as? String ?? "—"
-        return "\(version) (\(build))"
-    }
+    private var appVersion: String { SupportEmail.appVersion }
 
     private var privacyFooter: String {
         var lines: [String] = []
@@ -180,10 +177,13 @@ struct SettingsView: View {
                     } label: {
                         Label("Privacy policy", systemImage: "hand.raised")
                     }
-                    if let sourceCode = AppLinks.sourceCode {
-                        Link(destination: sourceCode) {
-                            Label("Source code", systemImage: "chevron.left.forwardslash.chevron.right")
-                        }
+                    Button {
+                        supportEmail = .contact()
+                    } label: {
+                        Label("Contact support", systemImage: "envelope")
+                    }
+                    Link(destination: AppLinks.sourceCode) {
+                        Label("Source code", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
                     NavigationLink {
                         LicensesView()
@@ -197,6 +197,7 @@ struct SettingsView: View {
             .background(Palette.background)
             .navigationTitle("Settings")
             .onAppear { appModel.refreshDiskSpace() }
+            .supportEmail($supportEmail)
             // Offline mode blocks every connection, so downloads already running stop too.
             .onChange(of: offlineMode) { _, isOffline in
                 if isOffline { appModel.stopAllDownloads() }
@@ -373,7 +374,7 @@ private struct StorageBar: View {
     }
 }
 
-/// App and model licenses. Third-party package notices are added in Milestone 8.
+/// App, open-source package and model licenses.
 private struct LicensesView: View {
     @Environment(AppModel.self) private var appModel
 
@@ -381,6 +382,19 @@ private struct LicensesView: View {
         List {
             Section("Pocketfire") {
                 LabeledContent("App", value: "AGPL-3.0")
+            }
+            Section {
+                ForEach(OpenSourcePackage.all) { package in
+                    NavigationLink {
+                        LicenseTextView(package: package)
+                    } label: {
+                        LabeledContent(package.name, value: package.license)
+                    }
+                }
+            } header: {
+                Text("Open-source software")
+            } footer: {
+                Text("Pocketfire is built with these packages. Tap one to read its license.")
             }
             Section("Models") {
                 ForEach(appModel.catalog.models + appModel.catalog.embedders) { model in

@@ -393,3 +393,87 @@ struct HubModelTests {
         #expect(model.capabilities == [.text])
     }
 }
+
+@Suite("Content policy")
+struct ContentPolicyTests {
+    @Test func blocksUncensoredAndAdultNamesAndTags() {
+        for repo in [
+            "mlx-community/Llama-3-8B-abliterated-4bit", "someone/Qwen3-4B-Uncensored-MLX",
+            "someone/model-NSFW-4bit", "someone/Erotic-Writer-8bit", "someone/Unfiltered-Chat",
+        ] {
+            #expect(ContentPolicy.isBlocked(repo: repo), "\(repo) should be blocked")
+        }
+        #expect(ContentPolicy.isBlocked(repo: "someone/writer-4bit", tags: ["mlx", "not-for-all-audiences"]))
+        #expect(ContentPolicy.isBlocked(repo: "someone/writer-4bit", tags: ["NSFW"]))
+        #expect(!ContentPolicy.isBlocked(repo: "mlx-community/Qwen3-1.7B-4bit", tags: ["mlx", "text-generation"]))
+        #expect(HubModelSummary(id: "a/b", tags: ["uncensored"]).looksUncensored)
+        #expect(HubModelInfo(id: "a/b", tags: ["not-for-all-audiences"]).looksUncensored)
+    }
+
+    @Test func noCatalogModelIsBlocked() throws {
+        let catalog = try Catalog.bundled()
+        for model in catalog.models + catalog.embedders {
+            #expect(!ContentPolicy.isBlocked(repo: model.id), "\(model.id) is in the catalog but blocked")
+        }
+    }
+
+    @Test func otherVersionsLeaveOutBlockedModels() {
+        let results = [
+            HubModelSummary(id: "mlx-community/Qwen3-4B-8bit"),
+            HubModelSummary(id: "mlx-community/Qwen3-4B-4bit-DWQ", tags: ["not-for-all-audiences"]),
+            HubModelSummary(id: "mlx-community/Qwen3-4B-abliterated-4bit"),
+        ]
+        #expect(ModelVariants.siblings(of: "mlx-community/Qwen3-4B-4bit", in: results).map(\.id) == ["mlx-community/Qwen3-4B-8bit"])
+    }
+
+    @Test func blockedErrorSaysWhatIsUnavailable() {
+        #expect(ContentPolicy.BlockedError().localizedDescription == "This model isn't available in Pocketfire.")
+        #expect(ContentPolicy.BlockedError(isAdapter: true).localizedDescription == "This adapter isn't available in Pocketfire.")
+    }
+
+    private var stubClient: HuggingFaceClient {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubHubProtocol.self]
+        return HuggingFaceClient(session: URLSession(configuration: configuration))
+    }
+
+    @Test func downloadCheckRefusesBlockedNameWithoutAskingHub() async {
+        await #expect(throws: ContentPolicy.BlockedError(isAdapter: true)) {
+            try await stubClient.ensureAllowed(repo: "someone/style-uncensored-lora", token: nil, isAdapter: true)
+        }
+    }
+
+    @Test func downloadCheckRefusesBlockedTags() async {
+        await #expect(throws: ContentPolicy.BlockedError()) {
+            try await stubClient.ensureAllowed(repo: "someone/adult-tagged", token: nil)
+        }
+    }
+
+    @Test func downloadCheckFallsBackToNameWhenTagsCantLoad() async throws {
+        try await stubClient.ensureAllowed(repo: "someone/clean", token: nil)
+        try await stubClient.ensureAllowed(repo: "someone/unreachable", token: nil)
+    }
+}
+
+/// Answers `/api/models/<repo>` from the repo name, so the tests never touch the network.
+private final class StubHubProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url, let client else { return }
+        let repo = url.path().replacingOccurrences(of: "/api/models/", with: "")
+        if repo.hasSuffix("unreachable") {
+            client.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
+        let tags = repo.hasSuffix("adult-tagged") ? #"["mlx", "not-for-all-audiences"]"# : #"["mlx"]"#
+        let body = Data(#"{"id": "\#(repo)", "tags": \#(tags)}"#.utf8)
+        let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        client.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client.urlProtocol(self, didLoad: body)
+        client.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}

@@ -210,6 +210,9 @@ struct ChatMessage: Identifiable, Hashable, Sendable, Codable {
     var isJSONReply: Bool?
     /// True when the reply stopped at the length limit, so it can be continued.
     var wasCutOff: Bool?
+    /// The model that wrote this reply, so a report names it even after the chat switches models.
+    /// `nil` for user messages and replies saved before this was recorded.
+    var modelID: String?
 
     /// Number of versions of this message, or 1 if it was never edited.
     var versionCount: Int { versions?.count ?? 1 }
@@ -232,7 +235,7 @@ struct ChatMessage: Identifiable, Hashable, Sendable, Codable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, role, text, tokensPerSecond, timeToFirstToken, attachments, versions, versionIndex, isJSONReply, wasCutOff
+        case id, role, text, tokensPerSecond, timeToFirstToken, attachments, versions, versionIndex, isJSONReply, wasCutOff, modelID
     }
 
     init(from decoder: any Decoder) throws {
@@ -248,6 +251,7 @@ struct ChatMessage: Identifiable, Hashable, Sendable, Codable {
         versionIndex = try container.decodeIfPresent(Int.self, forKey: .versionIndex)
         isJSONReply = try container.decodeIfPresent(Bool.self, forKey: .isJSONReply)
         wasCutOff = try container.decodeIfPresent(Bool.self, forKey: .wasCutOff)
+        modelID = try container.decodeIfPresent(String.self, forKey: .modelID)
     }
 
     var bubbleRole: BubbleRole { role == .user ? .user : .assistant }

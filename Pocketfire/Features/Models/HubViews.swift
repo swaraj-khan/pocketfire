@@ -98,10 +98,6 @@ private struct HubResultRow: View {
                     if let downloads = result.downloads {
                         Label(downloads.formatted(.number.notation(.compactName)), systemImage: "arrow.down.circle")
                     }
-                    if result.looksUncensored {
-                        Text("18+")
-                            .foregroundStyle(Palette.warning)
-                    }
                 }
                 .font(.caption)
                 .foregroundStyle(Palette.textSecondary)
@@ -179,10 +175,18 @@ struct HubModelView: View {
 
     @State private var inspection: RepoInspection?
     @State private var errorMessage: String?
+    /// Uncensored or adult model (`ContentPolicy`): no details, no download, nothing to retry.
+    @State private var isBlocked = false
 
     var body: some View {
         Group {
-            if let inspection {
+            if isBlocked {
+                ContentUnavailableView(
+                    "This model isn't available in Pocketfire",
+                    systemImage: "nosign",
+                    description: Text("Pocketfire doesn't offer uncensored or adult models.")
+                )
+            } else if let inspection {
                 ModelDetailView(model: appModel.catalog.model(id: repo) ?? inspection.model, inspection: inspection)
             } else if let errorMessage {
                 ContentUnavailableView {
@@ -205,10 +209,12 @@ struct HubModelView: View {
     }
 
     private func load() async {
-        guard inspection == nil else { return }
+        guard inspection == nil, !isBlocked else { return }
         errorMessage = nil
         do {
             inspection = try await RepoInspection.load(repo: repo, appModel: appModel)
+        } catch is ContentPolicy.BlockedError {
+            isBlocked = true
         } catch HuggingFaceError.gated {
             // Hugging Face answers the same way for private, gated and missing repos.
             errorMessage = "Hugging Face didn't share \(repo). Check the name. If it's a gated model, accept its terms on Hugging Face, then add your access token in Settings ▸ Hugging Face."

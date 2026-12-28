@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Effective December 16, 2026
+Effective December 28, 2026
 
 Pocketfire is a private AI assistant that runs entirely on your device. **We do not collect, store, sell or share any personal data.** Pocketfire has no accounts, no analytics, no advertising and no tracking.
 
@@ -14,10 +14,18 @@ This data is protected by iOS data protection. If you back up your device with i
 
 Pocketfire connects to the internet only to:
 
-- Download AI models you choose from Hugging Face (huggingface.co).
+- Search Hugging Face (huggingface.co) for models. The text you type in the search box is sent to Hugging Face.
+- Load a model's details from Hugging Face, such as its files, settings and license, before you download it.
+- Download AI models and adapters you choose from Hugging Face.
 - Check a Hugging Face access token, if you add one.
 
-These requests go directly from your device to Hugging Face. Like any website, Hugging Face can see your IP address and which files you request. Its handling of that information is described in the Hugging Face privacy policy at huggingface.co/privacy. Pocketfire never sends your chats or documents with these requests.
+These requests go directly from your device to Hugging Face. Like any website, Hugging Face can see your IP address, what you search for and which files you request. Its handling of that information is described in the Hugging Face privacy policy at huggingface.co/privacy. Your chats, documents and photos are never included in these requests.
+
+Offline mode in Settings blocks all of these requests.
+
+## Emailing support
+
+If you contact support or report a reply, Pocketfire opens an email in your own mail app. A report includes the reason you picked, the model's name, the app version and the iOS version, and no text from your chats. Nothing is sent unless you send the email yourself, and we receive only what is in the email you choose to send. We use it only to answer you and to improve Pocketfire.
 
 ## Hugging Face access token
 
@@ -37,4 +45,4 @@ If this policy changes, we will update it in the app and on the App Store page a
 
 ## Contact
 
-If you have questions about this policy, contact us through the support link on Pocketfire's App Store page.
+If you have questions about this policy, email swarajkhan0007@gmail.com or use Contact support in Pocketfire's Settings.

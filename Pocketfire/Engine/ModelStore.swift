@@ -88,9 +88,24 @@ final class ModelStore {
         modelID: String,
         token: String?,
         allowCellular: Bool,
+        checkContentPolicy: Bool = true,
         progress: @escaping @MainActor (Double) -> Void
     ) async throws {
         try NetworkPolicy.ensureAllowed()
+        // Checked here, where every download starts, so resumed downloads and models added before
+        // the policy can't get around it. Pocketfire's own picks skip it, so a tag added on Hugging
+        // Face can't make a curated model undownloadable while its Download button is showing.
+        if checkContentPolicy {
+            do {
+                try await client.ensureAllowed(repo: modelID, token: token)
+            } catch let error as ContentPolicy.BlockedError {
+                // A transfer may still be running from before the app was closed. Stop it and throw
+                // away what arrived, so nothing of the model is left behind.
+                await downloader.cancel(underRelativePath: BackgroundDownloader.relativePath(for: partialFolder(for: modelID)))
+                discardPartialDownload(modelID)
+                throw error
+            }
+        }
         let fileManager = FileManager.default
         let files = ModelFiles.required(from: try await client.listFiles(repo: modelID, token: token))
         guard files.contains(where: { $0.path.hasSuffix(".safetensors") }) else { throw StoreError.noWeights }

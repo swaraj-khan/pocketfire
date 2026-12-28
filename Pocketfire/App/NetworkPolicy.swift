@@ -1,10 +1,17 @@
 import Foundation
 
 /// The offline-mode kill switch. When it's on, Pocketfire makes no network requests of its own:
-/// model downloads and Hugging Face sign-in refuse to start. Chatting never needs the network anyway.
+/// search, model details, downloads and Hugging Face sign-in refuse to start. Chatting never needs
+/// the network anyway.
 ///
-/// Every request Pocketfire makes goes through `ModelStore` or `HuggingFaceAccount`, and both call
-/// `ensureAllowed()` first.
+/// Every request goes to huggingface.co, from one of these places, and each checks offline mode first:
+/// - Model search (`HubSearchSection`) and other versions of a model (`ModelDetailView.loadVariants`)
+///   read `offlineModeKey` directly.
+/// - Model details for search results and pasted links (`RepoInspection`), model downloads
+///   (`ModelStore`), adapter downloads (`AdapterStore`) and token checks (`HuggingFaceAccount`) call
+///   `ensureAllowed()`.
+/// Background downloads still running from an earlier launch are stopped instead of resumed while
+/// it's on (`AppModel.resumeBackgroundDownloads`), and turning it on stops running downloads.
 enum NetworkPolicy {
     static let offlineModeKey = "offlineMode"
 
