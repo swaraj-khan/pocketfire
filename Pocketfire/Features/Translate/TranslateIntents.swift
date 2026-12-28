@@ -17,7 +17,7 @@ import UIKit
 struct TranslateScreenIntent: AppIntent, LongRunningIntent {
     static let title: LocalizedStringResource = "Translate Screen"
     static let description = IntentDescription(
-        "Translates the text in a screenshot on your iPhone and shows it over the app you're using. Pair it with Take Screenshot."
+        "Translates the text in a screenshot and shows it over the app you're using, without leaving it. Pair it with Take Screenshot."
     )
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
 
