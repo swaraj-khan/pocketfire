@@ -46,6 +46,10 @@ jobs:
         with:
           xcode-version: "27.3"
 
+      # MLX compiles Metal shaders, and Xcode 27 ships the Metal Toolchain as a separate download.
+      - name: Install the Metal Toolchain
+        run: xcodebuild -downloadComponent MetalToolchain
+
       - name: Check secrets
         env:
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
