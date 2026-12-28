@@ -13,11 +13,12 @@ const CHANNEL = "testflight-access";
 const PERMISSIONS = 1024 + 2048 + 16384 + 65536;
 
 async function ask(question, { hidden = false } = {}) {
-  process.stdout.write(question);
+  // readline clears the current line, so it has to print the last line of a visible question itself.
+  if (hidden) process.stdout.write(question);
   const output = hidden ? new Writable({ write: (_chunk, _encoding, done) => done() }) : process.stdout;
   const prompt = createInterface({ input: process.stdin, output, terminal: true });
   prompt.on("SIGINT", () => process.exit(130));
-  const answer = await prompt.question("");
+  const answer = await prompt.question(hidden ? "" : question);
   prompt.close();
   if (hidden) process.stdout.write("\n");
   return answer.trim();
