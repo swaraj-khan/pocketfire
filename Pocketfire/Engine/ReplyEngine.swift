@@ -10,6 +10,8 @@ struct ReplyRequest: Sendable {
     let folder: URL
     /// The LoRA adapter to apply on top of the model, if one is active.
     let adapterFolder: URL?
+    /// How strongly the adapter applies, from 0.1 to 1 (as trained).
+    let adapterStrength: Double
     let systemPrompt: String
     /// The whole conversation so far; the last message is the user's new prompt.
     let messages: [ChatMessage]

@@ -30,6 +30,70 @@ protocol FineTuner: AnyObject {
     func train(_ job: FineTuneJob) -> AsyncThrowingStream<FineTuneEvent, Error>
 }
 
+/// What an on-device adapter was trained with, saved as `training.json` next to its weights.
+struct TrainingRecord: Codable, Sendable {
+    struct LossPoint: Codable, Sendable, Hashable, Identifiable {
+        var step: Int
+        var loss: Double
+        var id: Int { step }
+    }
+
+    var examples: [TrainingExample]
+    var plannedIterations: Int
+    var completedIterations: Int
+    var learningRate: Double
+    var rank: Int
+    var layers: Int
+    var batchSize: Int
+    /// Examples held back to check the adapter on text it didn't train on (0: it was checked on the training set).
+    var validationCount: Int
+    var trainingLoss: [LossPoint]
+    var validationLoss: [LossPoint]
+    var duration: TimeInterval?
+}
+
+/// Picks training lengths that teach without memorizing.
+enum TrainingPlan {
+    static let stepRange = 10...300
+    /// Passes over the examples that usually teach a style without copying the examples word for word.
+    static let targetPasses = 4.0
+    /// More passes than this and the model is likely to repeat its examples whatever it's asked.
+    static let memorizingPasses = 10.0
+
+    static func batchSize(trainingCount: Int) -> Int { max(1, min(2, trainingCount)) }
+
+    /// Examples used for training once some are held back for validation (see `validationCount`).
+    static func trainingCount(examples: Int) -> Int { examples - validationCount(examples: examples) }
+
+    /// About a fifth (at least one) once there are 5 or more examples; fewer are all used for training.
+    static func validationCount(examples: Int) -> Int { examples >= 5 ? max(1, examples / 5) : 0 }
+
+    /// Steps for about `targetPasses` passes over the training examples.
+    static func recommendedSteps(examples: Int) -> Int {
+        let training = trainingCount(examples: examples)
+        guard training > 0 else { return stepRange.lowerBound }
+        let steps = Int((targetPasses * Double(training) / Double(batchSize(trainingCount: training))).rounded())
+        return min(max(steps, stepRange.lowerBound), stepRange.upperBound)
+    }
+
+    /// "1e-4", as the trainer's learning rate picker writes it.
+    static func learningRateText(_ rate: Double) -> String {
+        guard rate > 0 else { return "0" }
+        let exponent = Int(floor(log10(rate)))
+        let mantissa = rate / pow(10, Double(exponent))
+        let rounded = (mantissa * 10).rounded() / 10
+        let mantissaText = rounded == rounded.rounded() ? String(Int(rounded)) : String(rounded)
+        return "\(mantissaText)e\(exponent)"
+    }
+
+    /// How many times training goes over each example.
+    static func passes(steps: Int, examples: Int) -> Double {
+        let training = trainingCount(examples: examples)
+        guard training > 0 else { return 0 }
+        return Double(steps * batchSize(trainingCount: training)) / Double(training)
+    }
+}
+
 /// One thing the model should learn to answer, and how.
 struct TrainingExample: Identifiable, Hashable, Codable, Sendable {
     var id = UUID()

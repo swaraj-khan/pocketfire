@@ -15,6 +15,8 @@ struct LoRAAdapter: Codable, Identifiable, Hashable, Sendable {
     let baseModelID: String
     let source: Source
     let createdAt: Date
+    /// How strongly the adapter changes the model, from 0.1 to 1 (as trained). `nil` in older saves means 1.
+    var strength: Double?
 
     init(id: UUID = UUID(), name: String, baseModelID: String, source: Source, createdAt: Date = .now) {
         self.id = id
@@ -25,6 +27,13 @@ struct LoRAAdapter: Codable, Identifiable, Hashable, Sendable {
     }
 
     var folder: URL { AdapterStore.folder(for: id) }
+
+    static let strengthRange = 0.1...1.0
+    var effectiveStrength: Double { min(max(strength ?? 1, Self.strengthRange.lowerBound), Self.strengthRange.upperBound) }
+
+    var isTrainedOnDevice: Bool {
+        if case .trainedOnDevice = source { true } else { false }
+    }
 
     var sourceLabel: String {
         switch source {
@@ -110,6 +119,51 @@ enum AdapterStore {
         let declaredCore = core(declared)
         let modelCore = core(modelID)
         return !declaredCore.isEmpty && (declaredCore == modelCore || modelCore.hasPrefix(declaredCore) || declaredCore.hasPrefix(modelCore))
+    }
+
+    // MARK: Training details
+
+    static func trainingRecordURL(for id: UUID) -> URL {
+        folder(for: id).appending(path: "training.json")
+    }
+
+    /// Saves what an on-device adapter was trained with, so it can be shown and trained again later.
+    static func saveTrainingRecord(_ record: TrainingRecord, for id: UUID) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(record).write(to: trainingRecordURL(for: id), options: .atomic)
+    }
+
+    /// The training details, or `nil` for downloaded adapters and ones trained before details were saved.
+    static func trainingRecord(for id: UUID) -> TrainingRecord? {
+        guard let data = try? Data(contentsOf: trainingRecordURL(for: id)) else { return nil }
+        return try? JSONDecoder().decode(TrainingRecord.self, from: data)
+    }
+
+    /// The LoRA settings in an adapter's config, from mlx-lm (`lora_parameters`) or PEFT (`r`, `lora_alpha`).
+    static func configSummary(for id: UUID) -> ConfigSummary? {
+        guard let data = try? Data(contentsOf: folder(for: id).appending(path: "adapter_config.json")),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
+        if let parameters = root["lora_parameters"] as? [String: Any] {
+            return ConfigSummary(
+                format: "MLX", rank: parameters["rank"] as? Int, layers: root["num_layers"] as? Int,
+                scale: (parameters["scale"] as? NSNumber)?.doubleValue
+            )
+        }
+        let rank = root["r"] as? Int
+        let alpha = (root["lora_alpha"] as? NSNumber)?.doubleValue
+        return ConfigSummary(
+            format: "PEFT", rank: rank, layers: nil,
+            scale: alpha.flatMap { alpha in rank.map { alpha / Double(max($0, 1)) } }
+        )
+    }
+
+    struct ConfigSummary {
+        let format: String
+        let rank: Int?
+        let layers: Int?
+        let scale: Double?
     }
 
     static func size(of id: UUID) -> Int64 {

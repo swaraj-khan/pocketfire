@@ -17,12 +17,33 @@ struct AdaptersView: View {
     var body: some View {
         List {
             Section {
-                row(title: "None", detail: "The model as downloaded", isActive: activeID == nil) {
+                Button {
                     appModel.setActiveAdapter(nil, for: model)
+                } label: {
+                    HStack(spacing: 12) {
+                        selectionMark(isActive: activeID == nil)
+                        rowText(title: "None", detail: "The model as downloaded")
+                        Spacer()
+                    }
+                    .contentShape(.rect)
                 }
+                .accessibilityAddTraits(activeID == nil ? .isSelected : [])
                 ForEach(adapters) { adapter in
-                    row(title: adapter.name, detail: detail(for: adapter), isActive: activeID == adapter.id) {
-                        appModel.setActiveAdapter(adapter, for: model)
+                    HStack(spacing: 12) {
+                        // The circle turns the adapter on; the rest of the row opens its details.
+                        Button {
+                            appModel.setActiveAdapter(activeID == adapter.id ? nil : adapter, for: model)
+                        } label: {
+                            selectionMark(isActive: activeID == adapter.id)
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(activeID == adapter.id ? "Turn off \(adapter.name)" : "Use \(adapter.name)")
+                        .accessibilityAddTraits(activeID == adapter.id ? .isSelected : [])
+                        NavigationLink {
+                            AdapterDetailView(adapterID: adapter.id, model: model)
+                        } label: {
+                            rowText(title: adapter.name, detail: detail(for: adapter))
+                        }
                     }
                     .swipeActions {
                         Button("Delete", systemImage: "trash", role: .destructive) { adapterToDelete = adapter }
@@ -35,7 +56,7 @@ struct AdaptersView: View {
             } header: {
                 Text("Use with \(model.name)")
             } footer: {
-                Text("An adapter is a small add-on (usually a few MB) that changes how the model writes, such as a style, a tone or a task. It applies to every chat with this model. Adapters only work with the exact model they were made for.")
+                Text("Tap the circle to use an adapter, or the adapter to see its examples and settings and change its strength. An adapter is a small add-on (usually a few MB) that changes how the model writes, such as a style, a tone or a task. It applies to every chat with this model, and only works with the exact model it was made for.")
             }
 
             Section {
@@ -77,24 +98,25 @@ struct AdaptersView: View {
 
     private func detail(for adapter: LoRAAdapter) -> String {
         let size = ByteCountFormatter.string(fromByteCount: AdapterStore.size(of: adapter.id), countStyle: .file)
-        return "\(adapter.sourceLabel) · \(size)"
+        let strength = adapter.effectiveStrength < 1
+            ? " · \(adapter.effectiveStrength.formatted(.percent.precision(.fractionLength(0)))) strength"
+            : ""
+        return "\(adapter.sourceLabel) · \(size)\(strength)"
     }
 
-    private func row(title: String, detail: String, isActive: Bool, select: @escaping () -> Void) -> some View {
-        Button(action: select) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).foregroundStyle(Palette.textPrimary)
-                    Text(detail).font(.caption).foregroundStyle(Palette.textSecondary)
-                }
-                Spacer()
-                if isActive {
-                    Image(systemName: "checkmark").foregroundStyle(Palette.ember)
-                }
-            }
+    private func selectionMark(isActive: Bool) -> some View {
+        Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
+            .font(.title3)
+            .foregroundStyle(isActive ? Palette.ember : Palette.textSecondary)
+            .frame(minWidth: 28, minHeight: 28)
             .contentShape(.rect)
+    }
+
+    private func rowText(title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).foregroundStyle(Palette.textPrimary)
+            Text(detail).font(.caption).foregroundStyle(Palette.textSecondary)
         }
-        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }
 

@@ -11,18 +11,20 @@ struct FineTuneView: View {
     @Environment(\.dismiss) private var dismiss
     let model: CatalogModel
 
-    @State private var name = "My adapter"
-    @State private var examples: [TrainingExample] = []
+    @State private var name: String
+    @State private var examples: [TrainingExample]
     @State private var editing: TrainingExample?
     @State private var showImporter = false
-    @State private var iterations = 100
-    @State private var learningRate = 1e-4
-    @State private var rank = 8
-    @State private var layers = 8
+    /// Steps follow the number of examples (`TrainingPlan`) unless the user sets them.
+    @State private var automaticSteps = true
+    @State private var manualSteps = 40
+    @State private var learningRate: Double
+    @State private var rank: Int
+    @State private var layers: Int
 
     @State private var phase: Phase = .setup
-    @State private var lossPoints: [LossPoint] = []
-    @State private var validationPoints: [LossPoint] = []
+    @State private var lossPoints: [TrainingRecord.LossPoint] = []
+    @State private var validationPoints: [TrainingRecord.LossPoint] = []
     @State private var tokensPerSecond: Double?
     @State private var trainTask: Task<Void, Never>?
     @State private var errorMessage: String?
@@ -30,14 +32,26 @@ struct FineTuneView: View {
 
     enum Phase: Equatable { case setup, loading, training(step: Int, total: Int), saving, done }
 
-    struct LossPoint: Identifiable {
-        let id = UUID()
-        let step: Int
-        let loss: Double
+    /// - Parameter startingFrom: an earlier run to start from ("Train again"): its examples and settings.
+    init(model: CatalogModel, startingFrom record: TrainingRecord? = nil, name: String = "My adapter") {
+        self.model = model
+        _name = State(initialValue: name)
+        _examples = State(initialValue: (record?.examples ?? []).map { TrainingExample(prompt: $0.prompt, response: $0.response) })
+        _learningRate = State(initialValue: record?.learningRate ?? 1e-4)
+        _rank = State(initialValue: record?.rank ?? 8)
+        _layers = State(initialValue: record?.layers ?? 8)
     }
 
     private static let minimumExamples = 2
+    /// Below this, an adapter tends to copy its examples rather than learn their style.
+    private static let recommendedExamples = 10
     private var isTraining: Bool { trainTask != nil }
+
+    private var iterations: Int {
+        automaticSteps ? TrainingPlan.recommendedSteps(examples: examples.count) : manualSteps
+    }
+
+    private var passes: Double { TrainingPlan.passes(steps: iterations, examples: examples.count) }
 
     var body: some View {
         Form {
@@ -128,13 +142,35 @@ struct FineTuneView: View {
         } header: {
             Text("Examples (\(examples.count))")
         } footer: {
-            Text("Each example is a message and the reply you want. The adapter learns the style and format of the replies. JSONL lines can use {\"prompt\", \"completion\"} or {\"messages\": […]}.")
+            VStack(alignment: .leading, spacing: 6) {
+                if (1..<Self.recommendedExamples).contains(examples.count) {
+                    Label(
+                        "With fewer than \(Self.recommendedExamples) examples the adapter may copy them word for word. Add more, and vary the messages (questions, requests, small talk) so it learns a style, not one answer.",
+                        systemImage: "lightbulb"
+                    )
+                    .foregroundStyle(Palette.warning)
+                }
+                Text("Each example is a message and the reply you want. The adapter learns the style and format of the replies. JSONL lines can use {\"prompt\", \"completion\"} or {\"messages\": […]}.")
+            }
         }
     }
 
     private var settingsSection: some View {
         Section {
-            Stepper("Steps: \(iterations)", value: $iterations, in: 20...600, step: 20)
+            Toggle("Choose steps for me", isOn: $automaticSteps.animation())
+            if automaticSteps {
+                LabeledContent("Steps", value: "\(iterations)")
+            } else {
+                Stepper("Steps: \(manualSteps)", value: $manualSteps, in: TrainingPlan.stepRange, step: 10)
+            }
+            if examples.count >= Self.minimumExamples, passes > TrainingPlan.memorizingPasses {
+                Label(
+                    "This goes over each example about \(Int(passes.rounded())) times, so the model will likely repeat your examples whatever it's asked. Use fewer steps or add examples.",
+                    systemImage: "exclamationmark.triangle"
+                )
+                .font(.footnote)
+                .foregroundStyle(Palette.warning)
+            }
             Picker("Learning rate", selection: $learningRate) {
                 Text("Gentle (1e-5)").tag(1e-5)
                 Text("Default (1e-4)").tag(1e-4)
@@ -149,7 +185,9 @@ struct FineTuneView: View {
         } header: {
             Text("Training")
         } footer: {
-            Text("More steps learn more but take longer and can overfit small example sets. Higher rank and more layers learn more and use more memory.")
+            Text(automaticSteps
+                 ? "Steps are set so training goes over each example about \(passes.formatted(.number.precision(.fractionLength(0)))) times (aiming for \(Int(TrainingPlan.targetPasses)); small sets get a few more), which teaches a style without memorizing. Higher rank and more layers learn more and use more memory."
+                 : "More steps learn more but take longer, and too many make the model repeat its examples. Higher rank and more layers learn more and use more memory.")
         }
     }
 
@@ -180,7 +218,7 @@ struct FineTuneView: View {
                 EmptyView()
             }
             if !lossPoints.isEmpty {
-                lossChart
+                LossChart(training: lossPoints, validation: validationPoints, totalSteps: iterations)
             }
             if isTraining {
                 Button("Stop training", systemImage: "stop.fill", role: .destructive) { trainTask?.cancel() }
@@ -202,34 +240,17 @@ struct FineTuneView: View {
         }
     }
 
-    private var lossChart: some View {
-        Chart {
-            ForEach(lossPoints) { point in
-                LineMark(x: .value("Step", point.step), y: .value("Loss", point.loss), series: .value("Set", "Training"))
-                    .foregroundStyle(by: .value("Set", "Training"))
-            }
-            ForEach(validationPoints) { point in
-                PointMark(x: .value("Step", point.step), y: .value("Loss", point.loss))
-                    .foregroundStyle(by: .value("Set", "Validation"))
-            }
-        }
-        .chartForegroundStyleScale(["Training": Palette.ember, "Validation": Color.blue])
-        .chartXAxisLabel("Step")
-        .chartYAxisLabel("Loss")
-        .frame(height: 180)
-        .accessibilityLabel("Training loss chart")
-        .accessibilityValue(lossPoints.last.map { "Latest loss \($0.loss.formatted(.number.precision(.fractionLength(2))))" } ?? "")
-    }
-
     // MARK: Actions
 
-    /// "My adapter", or "My adapter 2"… when that name is taken for this model.
+    /// Keeps the name unique for this model: "My adapter" becomes "My adapter 2", "Tone 2" becomes "Tone 3"…
     private func pickUniqueName() {
         let taken = Set(appModel.adapters(for: model).map(\.name))
         guard taken.contains(name) else { return }
+        var base = name
+        if let range = base.range(of: #" \d+$"#, options: .regularExpression) { base.removeSubrange(range) }
         var number = 2
-        while taken.contains("My adapter \(number)") { number += 1 }
-        name = "My adapter \(number)"
+        while taken.contains("\(base) \(number)") { number += 1 }
+        name = "\(base) \(number)"
     }
 
     private func importFile(_ result: Result<URL, Error>) {
@@ -264,6 +285,7 @@ struct FineTuneView: View {
         let template = ChatTemplateStore.template(for: model.id)
         let examples = examples
         let settings = (iterations, learningRate, rank, layers)
+        let startedAt = Date.now
         trainTask = Task {
             defer {
                 trainTask = nil
@@ -272,13 +294,14 @@ struct FineTuneView: View {
             do {
                 let rendered = try await TrainingData.render(examples, folder: folder, template: template)
                 // Hold back about a fifth (at least one) to check the adapter on examples it didn't train on.
-                let validationCount = rendered.count >= 5 ? max(1, rendered.count / 5) : 0
+                let validationCount = TrainingPlan.validationCount(examples: rendered.count)
                 let validation = validationCount > 0 ? Array(rendered.suffix(validationCount)) : rendered
                 let training = validationCount > 0 ? Array(rendered.dropLast(validationCount)) : rendered
+                let batchSize = TrainingPlan.batchSize(trainingCount: training.count)
                 let job = FineTuneJob(
                     modelFolder: folder, examples: training, validation: validation,
                     iterations: settings.0, learningRate: settings.1, rank: settings.2, layers: settings.3,
-                    batchSize: min(2, training.count), outputFolder: AdapterStore.folder(for: adapterID)
+                    batchSize: batchSize, outputFolder: AdapterStore.folder(for: adapterID)
                 )
                 for try await event in appModel.fineTuner.train(job) {
                     switch event {
@@ -287,12 +310,22 @@ struct FineTuneView: View {
                     case .step(let iteration, let total, let loss, let rate):
                         phase = .training(step: iteration + 1, total: total)
                         tokensPerSecond = rate
-                        lossPoints.append(LossPoint(step: iteration + 1, loss: loss))
+                        lossPoints.append(TrainingRecord.LossPoint(step: iteration + 1, loss: loss))
                     case .validation(let iteration, let loss):
-                        validationPoints.append(LossPoint(step: iteration + 1, loss: loss))
+                        validationPoints.append(TrainingRecord.LossPoint(step: iteration + 1, loss: loss))
                     case .saving:
                         phase = .saving
                     case .finished(let finalLoss, let completed):
+                        // The details are a bonus: an adapter whose record can't be written still works.
+                        try? AdapterStore.saveTrainingRecord(
+                            TrainingRecord(
+                                examples: examples, plannedIterations: settings.0, completedIterations: completed,
+                                learningRate: settings.1, rank: settings.2, layers: settings.3, batchSize: batchSize,
+                                validationCount: validationCount, trainingLoss: lossPoints, validationLoss: validationPoints,
+                                duration: Date.now.timeIntervalSince(startedAt)
+                            ),
+                            for: adapterID
+                        )
                         let adapter = LoRAAdapter(
                             id: adapterID, name: name.trimmingCharacters(in: .whitespaces), baseModelID: model.id,
                             source: .trainedOnDevice(examples: examples.count, iterations: completed, finalLoss: finalLoss)
@@ -351,5 +384,48 @@ private struct ExampleEditor: View {
             }
         }
         .tint(Palette.ember)
+    }
+}
+
+/// Training (line) and validation (points) loss over the steps of a run.
+struct LossChart: View {
+    let training: [TrainingRecord.LossPoint]
+    let validation: [TrainingRecord.LossPoint]
+    /// The run's length, so the step axis spans the whole run (and ends on its last step).
+    var totalSteps: Int?
+
+    var body: some View {
+        Chart {
+            ForEach(training) { point in
+                LineMark(x: .value("Step", point.step), y: .value("Loss", point.loss), series: .value("Set", "Training"))
+                    .foregroundStyle(by: .value("Set", "Training"))
+            }
+            ForEach(validation) { point in
+                PointMark(x: .value("Step", point.step), y: .value("Loss", point.loss))
+                    .foregroundStyle(by: .value("Set", "Validation"))
+            }
+        }
+        .chartForegroundStyleScale(["Training": Palette.ember, "Validation": Color.blue])
+        .chartXScale(domain: 1...max(totalSteps ?? training.last?.step ?? 2, 2))
+        .chartXAxis {
+            AxisMarks(values: axisSteps) { _ in
+                AxisGridLine()
+                AxisValueLabel()
+            }
+        }
+        .chartXAxisLabel("Step")
+        .chartYAxisLabel("Loss")
+        .frame(height: 180)
+        .accessibilityLabel("Training loss chart")
+        .accessibilityValue(training.last.map { "Latest loss \($0.loss.formatted(.number.precision(.fractionLength(2))))" } ?? "")
+    }
+
+    /// About five evenly spaced steps, always including the first and the last.
+    private var axisSteps: [Int] {
+        let last = max(totalSteps ?? training.last?.step ?? 2, 2)
+        let stride = max(1, Int((Double(last) / 4).rounded(.up)))
+        var steps = Array(Swift.stride(from: 1, to: last, by: stride))
+        if last - (steps.last ?? 1) < stride / 2 { steps.removeLast() }
+        return steps + [last]
     }
 }

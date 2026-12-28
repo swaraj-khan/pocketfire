@@ -68,6 +68,7 @@
 		DB0E50835716B826B807CFA5 /* MLXFineTuner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9782DE22368D5EB0FB900AE8 /* MLXFineTuner.swift */; };
 		E02B1747E55E468576595FAC /* TranslateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A77643ED3C1E7C7C72256187 /* TranslateSheet.swift */; };
 		E5B1D8C5E7E3AC4F02447F29 /* DemoMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0283792992B992EC529966F6 /* DemoMode.swift */; };
+		EC6C681824DB94AB011DFAF7 /* AdapterDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74550A3C776BE4C30DBF98FD /* AdapterDetailView.swift */; };
 		F18B8657B1FB53803BC7BCAD /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9B47926D7A287416B8DC961 /* AppModel.swift */; };
 		F1A84831530AD488CCCAA434 /* Attachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6D3217EEC1FBCFABD22AE41 /* Attachment.swift */; };
 		F71650171023C033C4C393E6 /* AboutScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAB17B2803456CBF3C926E6D /* AboutScreens.swift */; };
@@ -102,6 +103,7 @@
 		6642EF5D6B34DAFEAAD761F2 /* ToolPlaygroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolPlaygroundView.swift; sourceTree = "<group>"; };
 		6644D11592872B29207E24F9 /* Pocketfire.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Pocketfire.entitlements; sourceTree = "<group>"; };
 		6D2D05E1D1F503D0B562CD78 /* ModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelStore.swift; sourceTree = "<group>"; };
+		74550A3C776BE4C30DBF98FD /* AdapterDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterDetailView.swift; sourceTree = "<group>"; };
 		753C786BED92F5896C99BC7D /* VisualIntelligence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisualIntelligence.swift; sourceTree = "<group>"; };
 		7A0031043C097CFA094481B9 /* TokenizerBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenizerBridge.swift; sourceTree = "<group>"; };
 		7EA29B449EBA09D974EEEEB4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -302,6 +304,7 @@
 		B8C453C2AB4586149347ECDE /* Adapters */ = {
 			isa = PBXGroup;
 			children = (
+				74550A3C776BE4C30DBF98FD /* AdapterDetailView.swift */,
 				1796C8D2DA3F321D5B89A063 /* AdaptersView.swift */,
 				F83284279D85B96E92E82EAB /* FineTuneView.swift */,
 				AC879B5F3EEF3EBCA6F8E819 /* FineTuning.swift */,
@@ -480,6 +483,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				F71650171023C033C4C393E6 /* AboutScreens.swift in Sources */,
+				EC6C681824DB94AB011DFAF7 /* AdapterDetailView.swift in Sources */,
 				B97D710442F5E242B6F74709 /* AdaptersView.swift in Sources */,
 				2DBADDDC854280F635C6516E /* AppLock.swift in Sources */,
 				F18B8657B1FB53803BC7BCAD /* AppModel.swift in Sources */,

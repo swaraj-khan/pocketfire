@@ -37,7 +37,7 @@ final class MLXReplyEngine: ReplyEngine {
     /// The user's chat template for the loaded model, read by its tokenizer on every reply.
     private let templateOverride = ChatTemplateOverride()
     /// The LoRA adapter currently applied to the loaded model, and the folder it came from.
-    private var loadedAdapter: (folder: URL, adapter: LoRAContainer)?
+    private var loadedAdapter: (folder: URL, strength: Double, adapter: LoRAContainer)?
 
     init() {
         // Keep MLX's buffer cache small so freed memory goes back to the system quickly.
@@ -66,7 +66,7 @@ final class MLXReplyEngine: ReplyEngine {
                 do {
                     let container = try await self.loadIfNeeded(request) { continuation.yield(.loadingModel) }
                     self.templateOverride.template = ChatTemplateStore.template(for: request.modelID)
-                    try await self.applyAdapter(request.adapterFolder, to: container)
+                    try await self.applyAdapter(request.adapterFolder, strength: request.adapterStrength, to: container)
                     let (history, prompt) = request.trimmedHistory()
                     self.logger.info("Generating with \(request.modelID, privacy: .public): \(history.count) earlier messages, \(request.images.count) images")
 
@@ -128,7 +128,7 @@ final class MLXReplyEngine: ReplyEngine {
                 do {
                     let container = try await self.loadIfNeeded(request) { continuation.yield(.loadingModel) }
                     self.templateOverride.template = ChatTemplateStore.template(for: request.modelID)
-                    try await self.applyAdapter(request.adapterFolder, to: container)
+                    try await self.applyAdapter(request.adapterFolder, strength: request.adapterStrength, to: container)
                     let (history, prompt) = request.trimmedHistory()
                     let toolsByName = Dictionary(tools.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
                     let session = ChatSession(
@@ -180,12 +180,12 @@ final class MLXReplyEngine: ReplyEngine {
 
     /// Swaps the LoRA adapter on the loaded model when the active one changed. Adapters are small, so
     /// this takes a moment rather than a full model reload.
-    private func applyAdapter(_ folder: URL?, to container: ModelContainer) async throws {
-        guard loadedAdapter?.folder != folder else { return }
+    private func applyAdapter(_ folder: URL?, strength: Double, to container: ModelContainer) async throws {
+        if loadedAdapter?.folder == folder, folder == nil || loadedAdapter?.strength == strength { return }
         let previous = loadedAdapter?.adapter
         // Read the new adapter before touching the model: if its files can't be read, the previous
         // adapter stays applied and recorded, so turning adapters off later still removes it.
-        let next = try folder.map(Self.loadAdapter)
+        let next = try folder.map { try Self.loadAdapter(from: $0, strength: strength) }
         loadedAdapter = nil
         do {
             try await container.perform { context in
@@ -196,17 +196,31 @@ final class MLXReplyEngine: ReplyEngine {
             throw EngineError.adapterDoesNotFit
         }
         if let folder, let next {
-            loadedAdapter = (folder, next)
+            loadedAdapter = (folder, strength, next)
             logger.info("Applied LoRA adapter from \(folder.lastPathComponent, privacy: .public)")
         }
     }
 
     /// Reads an adapter in MLX (`adapters.safetensors`) or Hugging Face PEFT (`adapter_model.safetensors`) format.
-    nonisolated static func loadAdapter(from folder: URL) throws -> LoRAContainer {
+    /// `strength` below 1 scales the adapter's effect down (its LoRA scale), without changing its files.
+    nonisolated static func loadAdapter(from folder: URL, strength: Double = 1) throws -> LoRAContainer {
+        let adapter: LoRAContainer
         if FileManager.default.fileExists(atPath: folder.appending(path: "adapter_model.safetensors").path(percentEncoded: false)) {
-            return try LoRAContainer.fromPEFT(directory: folder)
+            adapter = try LoRAContainer.fromPEFT(directory: folder)
+        } else {
+            adapter = try LoRAContainer.from(directory: folder)
         }
-        return try LoRAContainer.from(directory: folder)
+        guard strength < 1 else { return adapter }
+        let configuration = adapter.configuration
+        let parameters = configuration.loraParameters
+        let scaled = LoRAConfiguration(
+            numLayers: configuration.numLayers, fineTuneType: configuration.fineTuneType,
+            loraParameters: .init(
+                rank: parameters.rank, scale: parameters.scale * Float(strength),
+                dropout: parameters.dropout, keys: parameters.keys
+            )
+        )
+        return LoRAContainer(configuration: scaled, parameters: adapter.parameters)
     }
 
     /// A tool call's arguments as compact JSON, for display and for the tool itself.

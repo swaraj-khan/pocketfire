@@ -433,6 +433,7 @@ final class AppModel {
             weightsBytes: model.sizeBytes,
             folder: modelStore.folder(for: model.id),
             adapterFolder: activeAdapter(for: model)?.folder,
+            adapterStrength: activeAdapter(for: model)?.effectiveStrength ?? 1,
             systemPrompt: systemPrompt,
             messages: messages,
             temperature: conversation.temperature,
@@ -474,6 +475,16 @@ final class AppModel {
     func addAdapter(_ adapter: LoRAAdapter, activate: Bool) {
         adapters.append(adapter)
         if activate { activeAdapterIDs[adapter.baseModelID] = adapter.id }
+    }
+
+    func adapter(id: UUID) -> LoRAAdapter? {
+        adapters.first { $0.id == id }
+    }
+
+    /// Saves changes to an adapter's name or strength; a new strength applies from the next reply.
+    func updateAdapter(_ adapter: LoRAAdapter) {
+        guard let index = adapters.firstIndex(where: { $0.id == adapter.id }) else { return }
+        adapters[index] = adapter
     }
 
     func deleteAdapter(_ adapter: LoRAAdapter) {
