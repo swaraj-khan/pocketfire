@@ -8,10 +8,19 @@ on:
 permissions:
   contents: read
 
+# A newer push to the same branch or PR replaces the older run instead of queueing behind it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
+    # Keep this name: branch protection requires a check called "PocketfireKit tests".
     name: PocketfireKit tests
-    runs-on: macos-15
+    # macos-15 runners are being retired and often have no free machines, which left runs queued
+    # until GitHub cancelled them. macos-26 is the current standard image.
+    runs-on: macos-26
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Run Swift tests
