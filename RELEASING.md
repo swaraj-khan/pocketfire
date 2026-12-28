@@ -63,6 +63,37 @@ After the first build finishes processing:
 
 Testers install the **TestFlight** app from the App Store and open your invite or public link.
 
+## Uploading from your own Mac
+
+GitHub's Xcode 27 Macs are sometimes busy, and a job can wait a long time for one. You can let your
+own Mac run the upload instead. It needs Apple silicon, Xcode 27 selected, and the GitHub CLI signed
+in with admin access to this repo.
+
+1. Send TestFlight jobs to your Mac:
+
+   ```sh
+   gh variable set TESTFLIGHT_RUNNER --body pocketfire-mac
+   ```
+
+2. Start the runner and leave it running:
+
+   ```sh
+   scripts/self-hosted-runner.sh
+   ```
+
+   It registers your Mac as a one-job runner, so it takes a single upload and then unregisters itself.
+
+3. Push the version tag as usual, or use **Actions ▸ TestFlight ▸ Run workflow**. Your Mac builds and
+   uploads it with the API key from the repository secrets, then removes the key.
+
+To go back to GitHub's Macs, delete the variable: `gh variable delete TESTFLIGHT_RUNNER`. While it's
+set, uploads wait until your runner is started.
+
+Your Mac only takes jobs that ask for the `pocketfire-mac` label, and only while the runner script is
+running. The repo is public, so keep **Settings ▸ Actions ▸ General ▸ Approval for running fork pull
+request workflows** set to **Require approval for all external contributors**. That stops a pull
+request from changing a workflow to run on your Mac without your approval.
+
 ## Troubleshooting
 
 - **"Missing secret"**: a secret from step 3 isn't set, or its name is misspelled.

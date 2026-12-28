@@ -9,6 +9,9 @@
 #   APP_STORE_CONNECT_ISSUER_ID    Issuer ID shown above the keys list
 #   APP_STORE_CONNECT_KEY_P8       Full contents of the downloaded AuthKey_XXXX.p8 file
 #   DEVELOPMENT_TEAM               Your 10-character Apple team ID
+#
+# To run it on your own Mac instead of waiting for a GitHub-hosted one, set the repository variable
+# TESTFLIGHT_RUNNER to `pocketfire-mac` and start scripts/self-hosted-runner.sh (see RELEASING.md).
 name: TestFlight
 
 on:
@@ -27,8 +30,9 @@ jobs:
   upload:
     name: Archive and upload
     # The app uses iOS 27 APIs (e.g. LongRunningIntent for Translate Screen), so it needs the Xcode 27
-    # runner image. The standard macos-26 image only has Xcode 26.
-    runs-on: xcode-27
+    # runner image. The standard macos-26 image only has Xcode 26. Setting the repository variable
+    # TESTFLIGHT_RUNNER to `pocketfire-mac` sends the job to your own Mac instead.
+    runs-on: ${{ vars.TESTFLIGHT_RUNNER || 'xcode-27' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -42,9 +46,25 @@ jobs:
 
       # Pinned to the Xcode the app is developed with, so CI builds match local ones.
       - name: Use Xcode 27.3
+        if: runner.environment == 'github-hosted'
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: "27.3"
+
+      # On your own Mac, switching Xcode needs sudo, so use the selected one and check it's Xcode 27.
+      - name: Check Xcode (self-hosted)
+        if: runner.environment == 'self-hosted'
+        run: |
+          xcodebuild -version
+          if ! xcodebuild -version | head -1 | grep -q '^Xcode 27\.'; then
+            echo "::error::This Mac's selected Xcode isn't Xcode 27. Run: sudo xcode-select -s /Applications/Xcode.app"
+            exit 1
+          fi
+
+      # Hosted runners have xcbeautify; on your own Mac the raw log is used if it isn't installed.
+      - name: Pick the log formatter
+        run: |
+          if command -v xcbeautify >/dev/null; then echo "LOG_FORMATTER=xcbeautify" >> "$GITHUB_ENV"; else echo "LOG_FORMATTER=cat" >> "$GITHUB_ENV"; fi
 
       # MLX compiles Metal shaders, and Xcode 27 ships the Metal Toolchain as a separate download.
       - name: Install the Metal Toolchain
@@ -103,7 +123,7 @@ jobs:
             CODE_SIGN_STYLE=Automatic \
             CURRENT_PROJECT_VERSION="$BUILD" \
             "${extra[@]}" \
-            | xcbeautify || exit 1
+            | "$LOG_FORMATTER" || exit 1
 
       - name: Upload to App Store Connect
         env:
@@ -135,7 +155,7 @@ jobs:
             -authenticationKeyPath "$KEY_PATH" \
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID" \
-            | xcbeautify || exit 1
+            | "$LOG_FORMATTER" || exit 1
 
       - name: Summary
         if: success()
