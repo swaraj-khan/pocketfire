@@ -253,6 +253,7 @@ pocketfire/
 - [x] 📑 Document scanning with tables kept as tables, and one-tap photo prompts (caption, alt text, compare)
 - [x] 🛠 Tool-calling playground, side-by-side model comparison and per-file storage management
 - [x] 🧩 LoRA adapters from Hugging Face, and experimental on-device LoRA fine-tuning
+- [x] 🎙 Voice input with on-device speech recognition
 
 **Next**
 
@@ -260,7 +261,6 @@ pocketfire/
 - [ ] 💭 Thinking view: watch reasoning models think, collapsible
 - [ ] 📤 Share extension: send text or a PDF to Pocketfire from any app
 - [ ] 🧩 Widgets & Control Center quick ask
-- [ ] 🎙 Voice input with on-device speech recognition
 - [ ] 🔎 Semantic search across your whole library (on-device embeddings)
 
 Want one of these? Comment on its issue, or grab it and open a PR.
