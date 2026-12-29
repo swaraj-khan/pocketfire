@@ -63,7 +63,6 @@ If that resonates, **give it a ⭐** and come build it with me.
 |---|---|
 | 🔒 **100% on-device** | Every reply is generated on your iPhone's GPU with [MLX](https://github.com/ml-explore/mlx-swift). No servers, no telemetry, no account. |
 | ✈️ **Works offline** | Download a model once and use it on a plane, a mountain or the U-Bahn. |
-| 🎙 **On-device dictation** | Tap the mic in a chat, speak, then tap Stop. Edit the draft before you tap Send. Available for supported languages on iOS 18+. |
 | 📄 **Reads your documents** | Attach PDFs, Word files, text, Markdown, RTF, HTML, CSV or JSON, or scan paper with the document camera (tables come through as tables). Scanned PDFs are read with on-device text recognition. |
 | 📸 **Understands photos** | Snap a letter, a receipt or a sign. Vision models see the image, and every model gets the text found in it. One-tap Describe, Caption, Alt text, Read text and Compare (two photos). |
 | 🔎 **Any MLX model** | Search Hugging Face or paste a link. Pocketfire checks the architecture against MLX Swift, shows memory needs and other quantizations *before* you download. |
@@ -184,7 +183,7 @@ flowchart LR
 4. **Generate on the GPU.** `MLXReplyEngine` loads the model into unified memory with [mlx-swift-lm](https://github.com/ml-explore/mlx-swift-lm) and keeps it warm between messages. It checks `os_proc_available_memory()` before loading, and frees memory when iOS sends a memory warning.
 5. **Stream it back.** Tokens stream into the chat as they're generated. Reasoning models' `<think>` blocks are filtered out, and you get real tokens/sec and time-to-first-token numbers.
 
-**Built with:** Swift 6 (strict concurrency) · SwiftUI · Observation · [MLX Swift](https://github.com/ml-explore/mlx-swift) · [mlx-swift-lm](https://github.com/ml-explore/mlx-swift-lm) · [swift-transformers](https://github.com/huggingface/swift-transformers) · [VoiceComposer](https://github.com/ivan-magda/swift-voice-composer) · PDFKit · Vision · App Intents · Swift Testing · [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+**Built with:** Swift 6 (strict concurrency) · SwiftUI · Observation · [MLX Swift](https://github.com/ml-explore/mlx-swift) · [mlx-swift-lm](https://github.com/ml-explore/mlx-swift-lm) · [swift-transformers](https://github.com/huggingface/swift-transformers) · PDFKit · Vision · App Intents · Swift Testing · [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 
 ---
 
@@ -238,7 +237,7 @@ pocketfire/
 - [x] 🌿 Conversation branching: edit a message and switch between versions
 - [x] 🧾 JSON mode with structured-output presets, and a validity check on every reply
 - [x] 🔐 Face ID lock for the app and for individual chats
-- [x] ✈️ Offline mode blocks Hugging Face requests and new speech model downloads
+- [x] ✈️ Offline mode: a kill switch that blocks every network request
 - [x] ⏳ Temporary chats, deleted when you leave them
 - [x] 🛡 Privacy screen, "Why MLX?" onboarding, and an accuracy notice
 - [x] ⬇️ Background downloads that pause, resume and verify every file's checksum
@@ -252,7 +251,6 @@ pocketfire/
 - [x] 📑 Document scanning with tables kept as tables, and one-tap photo prompts (caption, alt text, compare)
 - [x] 🛠 Tool-calling playground, side-by-side model comparison and per-file storage management
 - [x] 🧩 LoRA adapters from Hugging Face, and experimental on-device LoRA fine-tuning
-- [x] 🎙 Voice input with on-device speech recognition
 
 **Next**
 
@@ -260,6 +258,7 @@ pocketfire/
 - [ ] 💭 Thinking view: watch reasoning models think, collapsible
 - [ ] 📤 Share extension: send text or a PDF to Pocketfire from any app
 - [ ] 🧩 Widgets & Control Center quick ask
+- [ ] 🎙 Voice input with on-device speech recognition
 - [ ] 🔎 Semantic search across your whole library (on-device embeddings)
 
 Want one of these? Comment on its issue, or grab it and open a PR.
@@ -318,9 +317,7 @@ Pocketfire is free and open source, and it will stay that way. If it helped you 
 
 ## 🔐 Privacy
 
-Pocketfire has **no servers**. It collects no analytics, keeps no crash logs of your chats and has no accounts. Conversations, documents and photos are stored only in the app's sandbox on your device. Pocketfire connects to Hugging Face for model searches, details, downloads and token checks.
-
-Dictation runs entirely on your iPhone. Pocketfire never saves or uploads your audio. On iOS 26+, Pocketfire asks before downloading a speech model from Apple if your language needs one. Tap the mic again after setup to start dictating. Offline mode blocks new downloads, but iOS may retry a speech model download you already approved. See the [privacy policy](Pocketfire/Resources/PrivacyPolicy.md).
+Pocketfire has **no servers**. It collects no analytics, keeps no crash logs of your chats and has no accounts. Conversations, documents and photos are stored only in the app's sandbox on your device. The network is used only to download models you choose from Hugging Face. See the [privacy policy](Pocketfire/Resources/PrivacyPolicy.md).
 
 ---
 

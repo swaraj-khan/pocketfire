@@ -10,11 +10,9 @@ Your chats, settings, imported documents and downloaded models are stored only i
 
 This data is protected by iOS data protection. If you back up your device with iCloud or a computer, your chats can be included in that backup, which Apple or your computer manages. Deleting a chat, or deleting Pocketfire, removes the data from your device.
 
-Dictation turns speech into editable text on your device. Pocketfire never saves or uploads the audio.
-
 ## When Pocketfire uses the internet
 
-Pocketfire connects to Hugging Face to:
+Pocketfire connects to the internet only to:
 
 - Search Hugging Face (huggingface.co) for models. The text you type in the search box is sent to Hugging Face.
 - Load a model's details from Hugging Face, such as its files, settings and license, before you download it.
@@ -24,8 +22,6 @@ Pocketfire connects to Hugging Face to:
 These requests go directly from your device to Hugging Face. Like any website, Hugging Face can see your IP address, what you search for and which files you request. Its handling of that information is described in the Hugging Face privacy policy at huggingface.co/privacy. Your chats, documents and photos are never included in these requests.
 
 Offline mode in Settings blocks all of these requests.
-
-On iOS 26 or later, dictation may need a speech model from Apple. Pocketfire asks iOS to install it only with your approval and only while Offline mode is off. If you turn on Offline mode later, iOS may still finish or retry a previously approved download.
 
 ## Emailing support
 

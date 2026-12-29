@@ -33,9 +33,6 @@ struct SettingsView: View {
         lines.append(offlineMode
             ? "Offline mode is on: Pocketfire makes no internet connections. Turn it off to download models."
             : "Offline mode blocks every connection Pocketfire makes. Turn it on once your models are downloaded.")
-        if offlineMode, #available(iOS 26, *) {
-            lines.append("iOS may still finish or retry a speech model download you already approved.")
-        }
         return lines.joined(separator: " ")
     }
 
