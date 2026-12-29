@@ -1,5 +1,4 @@
 import DesignSystem
-import ModelHub
 import SwiftUI
 import VoiceComposer
 
@@ -7,10 +6,12 @@ extension DictationSession.State {
     /// Keep the editor's draft untouched until the recognizer settles on the final words.
     func preview(in draft: String) -> String? {
         switch self {
-        case .idle: nil
-        case .preparing: draft
+        case .idle: return nil
+        case .preparing: return draft
         case .listening(let text), .finishing(let text), .finished(let text, _), .failed(_, let text):
-            DictationDraft.appending(text, to: draft)
+            guard !text.isEmpty else { return draft }
+            let separator = draft.last?.isWhitespace == false ? " " : ""
+            return draft + separator + text
         }
     }
 }
@@ -35,15 +36,12 @@ struct ChatDictationButton: View {
             .task { await checkModel() }
             .onChange(of: session.state) { _, state in
                 switch state {
-                case .finished(let text, let reason):
-                    draft = DictationDraft.appending(text, to: draft)
-                    session.cancel()
+                case .finished(_, let reason):
+                    keepDraft()
                     if reason == .interrupted { message = "Dictation was interrupted. Check the last words." }
-                case .failed(let error, let text):
-                    draft = DictationDraft.appending(text, to: draft)
-                    session.cancel()
+                case .failed(let error, _):
+                    keepDraft()
                     message = explanation(for: error)
-                    if error == .modelNotInstalled || error == .recognitionUnavailable { refresh() }
                 default:
                     break
                 }
@@ -59,14 +57,18 @@ struct ChatDictationButton: View {
             }
             .onDisappear {
                 setup?.cancel()
-                if let preview = session.state.preview(in: draft) { draft = preview }
-                session.cancel()
+                keepDraft()
             }
             .alert("Dictation", isPresented: Binding(
                 get: { message != nil }, set: { if !$0 { message = nil } }
             )) { Button("OK", role: .cancel) { refresh() } } message: {
                 Text(message ?? "")
             }
+    }
+
+    private func keepDraft() {
+        if let preview = session.state.preview(in: draft) { draft = preview }
+        session.cancel()
     }
 
     @ViewBuilder

@@ -132,13 +132,27 @@ public struct Composer<Attachments: View, Accessory: View>: View {
         VStack(alignment: .leading, spacing: 10) {
             attachments
 
-            TextField(placeholder, text: $text, axis: .vertical)
-                .lineLimit(1...8)
-                .focused($isFocused)
-                .disabled(!isInputEnabled)
-                .foregroundStyle(Palette.textPrimary)
-                .padding(.horizontal, 4)
-                .padding(.top, 4)
+            Group {
+                if isInputEnabled || text.isEmpty {
+                    TextField(placeholder, text: $text, axis: .vertical)
+                        .lineLimit(1...8)
+                        .focused($isFocused)
+                        .disabled(!isInputEnabled)
+                } else {
+                    // Keep the same height limit and follow the latest words without a caret.
+                    Text(text).lineLimit(8).hidden()
+                        .frame(maxWidth: .infinity)
+                        .overlay {
+                            ScrollView {
+                                Text(text).frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .defaultScrollAnchor(.bottom)
+                        }
+                }
+            }
+            .foregroundStyle(Palette.textPrimary)
+            .padding(.horizontal, 4)
+            .padding(.top, 4)
 
             HStack(spacing: 10) {
                 if let onAttach {
