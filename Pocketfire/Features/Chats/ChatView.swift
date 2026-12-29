@@ -2,6 +2,7 @@ import DesignSystem
 import ModelHub
 import PhotosUI
 import SwiftUI
+import VoiceComposer
 
 struct ChatView: View {
     @Environment(AppModel.self) private var appModel
@@ -10,6 +11,7 @@ struct ChatView: View {
     let conversation: Conversation
 
     @State private var draft = ""
+    @StateObject private var dictation = DictationSession()
     @State private var streamTask: Task<Void, Never>?
     @State private var streamingMessageID: ChatMessage.ID?
     @State private var showModelPicker = false
@@ -34,6 +36,7 @@ struct ChatView: View {
     @State private var reportedMessage: ChatMessage?
     @State private var reportEmail: SupportEmail?
 
+    private var isDictating: Bool { dictation.state != .idle }
     private var isGenerating: Bool { streamingMessageID != nil }
 
     /// The chat's own model if it's still installed, otherwise the app default.
@@ -70,8 +73,8 @@ struct ChatView: View {
                 }
             }
             .toolbar {
-                ToolbarItem(placement: .principal) { modelPill }
-                ToolbarItem(placement: .primaryAction) { chatMenu }
+                ToolbarItem(placement: .principal) { modelPill.disabled(isDictating) }
+                ToolbarItem(placement: .primaryAction) { chatMenu.disabled(isDictating) }
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 6) {
@@ -184,13 +187,15 @@ struct ChatView: View {
     /// The message box, with the editing notice and attachment tiles above the text field.
     private var composer: some View {
         Composer(
-            text: $draft,
+            text: dictation.state.preview(in: draft).map { .constant($0) } ?? $draft,
             isGenerating: isGenerating,
             hasAttachments: !draftAttachments.isEmpty,
             isReady: draftAttachments.allSatisfy { $0.attachment != nil },
             onSend: send,
             onStop: stop,
-            onAttach: { showAttachSheet = true }
+            onAttach: { showAttachSheet = true },
+            isInputEnabled: !isDictating,
+            accessory: { ChatDictationButton(session: dictation, draft: $draft) }
         ) {
             if editingMessageID != nil {
                 HStack {
@@ -199,6 +204,7 @@ struct ChatView: View {
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Button("Cancel") { cancelEdit() }
+                        .disabled(isDictating)
                         .font(.footnote.weight(.semibold))
                 }
                 .padding(.top, 6)
@@ -222,12 +228,12 @@ struct ChatView: View {
             }
         }
         .animation(.smooth(duration: 0.25), value: draftAttachments.map(\.id))
-        .disabled(activeModel == nil)
+        .disabled(activeModel == nil && !isDictating)
     }
 
     /// One-tap prompts for attached photos, offered while the message box is empty.
     private var imagePresets: [ImagePreset] {
-        guard draft.isEmpty, !isGenerating else { return [] }
+        guard draft.isEmpty, !isGenerating, !isDictating else { return [] }
         let images = draftAttachments.filter { $0.kind == .image }
         return ImagePreset.available(imageCount: images.count, canSee: activeModel?.has(.vision) ?? false)
     }
@@ -256,6 +262,7 @@ struct ChatView: View {
     /// Moves a prompt handed over by Shortcuts into the composer.
     private func takePendingDraft() {
         if let pending = conversation.pendingDraft {
+            dictation.cancel()
             draft = pending
             conversation.pendingDraft = nil
         }
@@ -389,6 +396,7 @@ struct ChatView: View {
                             StarterCard(starter: starter)
                         }
                         .buttonStyle(.plain)
+                        .disabled(isDictating)
                         .accessibilityHint("Fills the message box")
                     }
                 }
@@ -451,7 +459,7 @@ struct ChatView: View {
             }
         }
         .contextMenu {
-            if (!message.text.isEmpty || !message.attachments.isEmpty) && message.id != streamingMessageID {
+            if !isDictating, !message.text.isEmpty || !message.attachments.isEmpty, message.id != streamingMessageID {
                 messageActions(for: message)
             }
         }
@@ -625,7 +633,7 @@ struct ChatView: View {
     private func send() {
         let prompt = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         let attachments = draftAttachments.compactMap(\.attachment)
-        guard !prompt.isEmpty || !attachments.isEmpty, !isGenerating, activeModel != nil,
+        guard !prompt.isEmpty || !attachments.isEmpty, !isGenerating, !isDictating, activeModel != nil,
               attachments.count == draftAttachments.count  // still reading a file
         else { return }
         draft = ""

@@ -79,6 +79,10 @@ struct OpenSourcePackage: Identifiable {
             documents: [Document(title: "License", resource: "License-swift-transformers")]
         ),
         OpenSourcePackage(
+            name: "VoiceComposer", license: "MIT", repository: github("ivan-magda/swift-voice-composer"),
+            documents: [Document(title: "License", resource: "License-swift-voice-composer")]
+        ),
+        OpenSourcePackage(
             name: "yyjson", license: "MIT", repository: github("ibireme/yyjson"),
             documents: [Document(title: "License", resource: "License-yyjson")]
         ),
