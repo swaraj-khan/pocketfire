@@ -271,13 +271,21 @@ Pocketfire is built in the open, and **first-time contributors are genuinely wel
 
 **Questions or ideas?** Join the [Pocketfire Discord](https://discord.gg/4T6mETUaSz) to get help, share feedback and [request a TestFlight invite](#-join-the-beta).
 
-**Good ways to start:**
+**Pick what fits the gear you have:**
 
-- 🟢 Pick an issue labelled [`good first issue`](https://github.com/swaraj-khan/pocketfire/labels/good%20first%20issue).
+| You have | You can |
+|---|---|
+| 💻 Just a Mac | Work on `PocketfireKit`: catalog, downloads, device fit, text processing. `swift test` runs in seconds, with no iPhone, model or signing needed. |
+| 💻 A Mac with Xcode 27 | Build UI in the Simulator. It uses canned replies, so you don't need a model. |
+| 📱 Just an iPhone | [Join the beta](#-join-the-beta), report bugs, and post your iPhone, model and tokens/sec in [Discussions](https://github.com/swaraj-khan/pocketfire/discussions). |
+| 🌍 Neither | Help translate, starting with German, or improve the docs. |
+
+**Good places to start:**
+
+- 🟢 Pick an issue from [Issues](https://github.com/swaraj-khan/pocketfire/issues).
 - 🧠 **Add a model:** a new entry in [`catalog.json`](Packages/PocketfireKit/Sources/ModelHub/Resources/catalog.json) is a 15-line PR. Test it on your phone and tell us the tokens/sec.
-- 🌍 **Help translate:** set up a String Catalog and add your language. German is first on the list.
-- 🐛 **Report a bug** with your iPhone model, the model you used and the console log.
-- 🎨 **Design:** an app icon, onboarding polish, accessibility fixes.
+
+Comment on an issue to claim it. If you get stuck, ask there or on Discord; half-finished draft PRs are welcome.
 
 Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for setup, code style and how PRs are reviewed. By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 

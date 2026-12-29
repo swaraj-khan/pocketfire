@@ -11,9 +11,21 @@ You don't need to know anything about machine learning to contribute. Most of Po
 | 2 minutes | ⭐ Star the repo · 🐛 report a bug · 💬 share your iPhone model and tokens/sec in [Discussions](https://github.com/swaraj-khan/pocketfire/discussions) |
 | 30 minutes | 🧠 Add or test a model in the catalog · ✍️ improve the docs · 🌍 translate |
 | An evening | 🟢 Take a [`good first issue`](https://github.com/swaraj-khan/pocketfire/labels/good%20first%20issue) · ♿️ fix an accessibility issue |
-| A weekend | 🗺 Build something from the [roadmap](README.md#-roadmap): Personas, Face ID lock, Share extension… |
+| A weekend | 🗺 Build something from the [roadmap](README.md#-roadmap): share extension, widgets, thinking view… |
 
 Before starting something big, please **open an issue or discussion first** so we can agree on the approach. Nobody likes a 2,000-line PR that has to be redone.
+
+## No iPhone? Start here
+
+The logic in `Packages/PocketfireKit` builds and tests on a Mac by itself. You don't need XcodeGen, the Metal Toolchain, signing, a model or an iPhone:
+
+```bash
+git clone https://github.com/swaraj-khan/pocketfire.git
+cd pocketfire/Packages/PocketfireKit
+swift test
+```
+
+For everything else, set up the full app:
 
 ## Setting up
 
