@@ -20,6 +20,9 @@ settings:
 packages:
   PocketfireKit:
     path: Packages/PocketfireKit
+  VoiceComposer:
+    url: https://github.com/ivan-magda/swift-voice-composer
+    revision: 0da3a415795b894aaf03456aab0b63f1d16d9af9
   # On-device inference (Apple's MLX) and the tokenizer library it uses.
   MLXSwiftLM:
     url: https://github.com/ml-explore/mlx-swift-lm
@@ -60,6 +63,8 @@ targets:
         product: Tokenizers
       - package: MLXSwift
         product: MLXOptimizers
+      - package: VoiceComposer
+        product: VoiceComposer
     # Signing lives in Config/Signing.xcconfig, which includes your own untracked Config/Local.xcconfig.
     configFiles:
       Debug: Config/Signing.xcconfig
@@ -80,6 +85,8 @@ targets:
         INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Pocketfire uses Face ID to unlock the app and your locked chats. Your face data never leaves the Secure Enclave."
         INFOPLIST_KEY_NSCameraUsageDescription: "Pocketfire uses the camera to snap photos you attach to a chat. Photos are read on this iPhone and never uploaded."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Pocketfire uses the microphone when you dictate a message. Your voice stays on this iPhone."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Pocketfire turns your speech into editable text on this iPhone. Your voice is never uploaded."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

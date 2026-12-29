@@ -81,7 +81,7 @@ public struct EmberPulse: View {
 
 /// The message composer: one rounded card with the message on top and the controls underneath.
 /// Attachments (rendered by the app through `attachments`) sit above the text inside the card.
-public struct Composer<Attachments: View>: View {
+public struct Composer<Attachments: View, Accessory: View>: View {
     @Binding var text: String
     let placeholder: String
     let isGenerating: Bool
@@ -92,6 +92,8 @@ public struct Composer<Attachments: View>: View {
     let onSend: () -> Void
     let onStop: () -> Void
     let onAttach: (() -> Void)?
+    let isInputEnabled: Bool
+    let accessory: Accessory
     let attachments: Attachments
 
     @FocusState private var isFocused: Bool
@@ -105,6 +107,8 @@ public struct Composer<Attachments: View>: View {
         onSend: @escaping () -> Void,
         onStop: @escaping () -> Void,
         onAttach: (() -> Void)? = nil,
+        isInputEnabled: Bool = true,
+        @ViewBuilder accessory: () -> Accessory = { EmptyView() },
         @ViewBuilder attachments: () -> Attachments
     ) {
         _text = text
@@ -115,11 +119,13 @@ public struct Composer<Attachments: View>: View {
         self.onSend = onSend
         self.onStop = onStop
         self.onAttach = onAttach
+        self.isInputEnabled = isInputEnabled
+        self.accessory = accessory()
         self.attachments = attachments()
     }
 
     private var canSend: Bool {
-        isReady && (hasAttachments || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        isInputEnabled && isReady && (hasAttachments || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 
     public var body: some View {
@@ -129,6 +135,7 @@ public struct Composer<Attachments: View>: View {
             TextField(placeholder, text: $text, axis: .vertical)
                 .lineLimit(1...8)
                 .focused($isFocused)
+                .disabled(!isInputEnabled)
                 .foregroundStyle(Palette.textPrimary)
                 .padding(.horizontal, 4)
                 .padding(.top, 4)
@@ -144,9 +151,11 @@ public struct Composer<Attachments: View>: View {
                             .contentShape(.circle)
                     }
                     .buttonStyle(.plain)
+                    .disabled(!isInputEnabled)
                     .accessibilityLabel("Add photos or files")
                 }
                 Spacer(minLength: 0)
+                accessory
                 sendOrStop
             }
         }
@@ -161,7 +170,10 @@ public struct Composer<Attachments: View>: View {
         .shadow(color: .black.opacity(0.06), radius: 10, y: 2)
         // Tapping anywhere on the card (not just the text line) starts typing.
         .contentShape(.rect(cornerRadius: 26))
-        .onTapGesture { isFocused = true }
+        .onTapGesture { if isInputEnabled { isFocused = true } }
+        .onChange(of: isInputEnabled) { _, enabled in
+            if !enabled { isFocused = false }
+        }
         .padding(.horizontal, 10)
         .padding(.top, 6)
         .padding(.bottom, 6)
@@ -204,7 +216,7 @@ public struct Composer<Attachments: View>: View {
     }
 }
 
-extension Composer where Attachments == EmptyView {
+extension Composer where Attachments == EmptyView, Accessory == EmptyView {
     public init(
         text: Binding<String>, placeholder: String = "Message Pocketfire", isGenerating: Bool,
         onSend: @escaping () -> Void, onStop: @escaping () -> Void, onAttach: (() -> Void)? = nil

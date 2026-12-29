@@ -98,6 +98,11 @@ struct PrivacyPromiseView: View {
                         text: "The model runs on this iPhone, so what you write and what it answers are never sent anywhere."
                     )
                     ExplainerRow(
+                        symbol: "mic",
+                        title: "Dictation",
+                        text: "Your iPhone turns speech into an editable draft. Pocketfire never saves or uploads your audio."
+                    )
+                    ExplainerRow(
                         symbol: "photo",
                         title: "Photos",
                         text: "Text in photos is read on the device with Apple's Vision framework. Photos aren't uploaded."
@@ -125,6 +130,13 @@ struct PrivacyPromiseView: View {
                         title: "Downloads and your token",
                         text: "Models and adapters you choose are downloaded from huggingface.co, and your Hugging Face token is checked there if you add one."
                     )
+                    if #available(iOS 26, *) {
+                        ExplainerRow(
+                            symbol: "waveform",
+                            title: "Speech models",
+                            text: "If dictation needs a speech model from Apple, Pocketfire asks before starting the download. iOS may retry an approved download even after you turn on Offline mode."
+                        )
+                    }
                     ExplainerRow(
                         symbol: "lock",
                         title: "Never your chats",
@@ -138,7 +150,7 @@ struct PrivacyPromiseView: View {
                     ExplainerRow(
                         symbol: "wifi.slash",
                         title: "Offline mode",
-                        text: "Once your models are downloaded, turn on Offline mode in Settings to block every connection Pocketfire could make."
+                        text: "Turn on Offline mode in Settings to block Hugging Face requests and new speech model downloads."
                     )
                 }
 

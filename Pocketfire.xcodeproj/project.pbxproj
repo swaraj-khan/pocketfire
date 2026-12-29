@@ -31,6 +31,7 @@
 		546E757FB83379E9C01434CF /* License-mlx-swift.txt in Resources */ = {isa = PBXBuildFile; fileRef = 1AD108B28859027E308656D7 /* License-mlx-swift.txt */; };
 		570A40F699C53EB47DFD42C7 /* HubViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33F9B5AFEC933B2CE7628455 /* HubViews.swift */; };
 		59227009AB5A468586623C8D /* ModelCompareView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A489996958D04E5197885A06 /* ModelCompareView.swift */; };
+		5994550A63965988E5FBE5E2 /* VoiceComposer in Frameworks */ = {isa = PBXBuildFile; productRef = 306012C90D51A687A9C32DCC /* VoiceComposer */; };
 		5BDA50DB54CB0F3BCD2B1DF3 /* License-swift-collections.txt in Resources */ = {isa = PBXBuildFile; fileRef = B01A20A06D75DE1089F02E49 /* License-swift-collections.txt */; };
 		5F68F044B16EEA4AA51714C7 /* FineTuneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F83284279D85B96E92E82EAB /* FineTuneView.swift */; };
 		5F9E39F1D6A08AF46ED3F606 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 6E65254C73F3FE464689D426 /* Tokenizers */; };
@@ -40,6 +41,7 @@
 		6CDBB52A43413960DFA0373C /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6155D5C62FFFF93E18074D71 /* Persistence.swift */; };
 		7038861BCA712857DE857AAA /* GenerationStatusBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F365C5B7210F327C2D55A2CA /* GenerationStatusBar.swift */; };
 		741FC66F5635256CC0D1C123 /* LoRAAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D60AA628554A91EE13FE5C1 /* LoRAAdapter.swift */; };
+		79431FB7B2DC5EFFEFFFE1B0 /* License-swift-voice-composer.txt in Resources */ = {isa = PBXBuildFile; fileRef = F44438A9054060359E5D57B4 /* License-swift-voice-composer.txt */; };
 		79675BA9AEEAD96333630A32 /* License-swift-numerics.txt in Resources */ = {isa = PBXBuildFile; fileRef = F8ACF22FBA2125F2ECC09446 /* License-swift-numerics.txt */; };
 		7D60B19227F65E32B1449EF7 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAF1996168FE99F8830D3534 /* ChatView.swift */; };
 		7DCC1C821A5C2AD4CF9C1765 /* License-mlx-swift-lm.txt in Resources */ = {isa = PBXBuildFile; fileRef = 54F00FA0C8E043E4BD6D7581 /* License-mlx-swift-lm.txt */; };
@@ -77,6 +79,7 @@
 		B97D710442F5E242B6F74709 /* AdaptersView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1796C8D2DA3F321D5B89A063 /* AdaptersView.swift */; };
 		BC40CDE575003DFCA15613D5 /* TranslateSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 345D8DE63FF62C05D0E48185 /* TranslateSetupView.swift */; };
 		BE7CDA5D424FFDB9E236B0B0 /* License-mlx.txt in Resources */ = {isa = PBXBuildFile; fileRef = 7CB31E28F4730D21531498A8 /* License-mlx.txt */; };
+		C6EBA7E1C686E580CE4569BF /* ChatDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03A9F474A900221F7215CE9F /* ChatDictation.swift */; };
 		CF7EABE5C59CCCA8A7E7AD4C /* License-yyjson.txt in Resources */ = {isa = PBXBuildFile; fileRef = C2728EFC09EA6377CA84BADB /* License-yyjson.txt */; };
 		CFB20AEF44BC15848FCA8B99 /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 619FC869382023123EDD72B6 /* Preferences.swift */; };
 		D62556DDF8BE3BCE8EA61D8C /* HuggingFaceTokenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EDD1B42E42816BFCE5A642B /* HuggingFaceTokenView.swift */; };
@@ -98,6 +101,7 @@
 		01A9C3DF2AA84D4101640CC6 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		0275290293683ADB4FE2A380 /* MLXReplyEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MLXReplyEngine.swift; sourceTree = "<group>"; };
 		0283792992B992EC529966F6 /* DemoMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoMode.swift; sourceTree = "<group>"; };
+		03A9F474A900221F7215CE9F /* ChatDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatDictation.swift; sourceTree = "<group>"; };
 		0ECCEAB0E131E4425E765B64 /* PocketfireKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PocketfireKit; path = Packages/PocketfireKit; sourceTree = SOURCE_ROOT; };
 		0F93790E6EEBE29CC9AE1971 /* Notice-swift-asn1.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Notice-swift-asn1.txt"; sourceTree = "<group>"; };
 		12AE8BD019DF13871A50D952 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
@@ -172,6 +176,7 @@
 		EAB17B2803456CBF3C926E6D /* AboutScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutScreens.swift; sourceTree = "<group>"; };
 		EBA610C66DAFB1A4703C6063 /* ToolKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToolKit.swift; sourceTree = "<group>"; };
 		F365C5B7210F327C2D55A2CA /* GenerationStatusBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerationStatusBar.swift; sourceTree = "<group>"; };
+		F44438A9054060359E5D57B4 /* License-swift-voice-composer.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "License-swift-voice-composer.txt"; sourceTree = "<group>"; };
 		F83284279D85B96E92E82EAB /* FineTuneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FineTuneView.swift; sourceTree = "<group>"; };
 		F8ACF22FBA2125F2ECC09446 /* License-swift-numerics.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "License-swift-numerics.txt"; sourceTree = "<group>"; };
 		FA337888CC649A987FA4FDBE /* License-mlx-c.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "License-mlx-c.txt"; sourceTree = "<group>"; };
@@ -191,6 +196,7 @@
 				B47EE97EDF8735A3F9BBABC8 /* MLXLMCommon in Frameworks */,
 				5F9E39F1D6A08AF46ED3F606 /* Tokenizers in Frameworks */,
 				1E2CC101A028CF912CAEA670 /* MLXOptimizers in Frameworks */,
+				5994550A63965988E5FBE5E2 /* VoiceComposer in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -245,6 +251,7 @@
 				D7569F227EB88924AB8E13F8 /* License-swift-jinja.txt */,
 				F8ACF22FBA2125F2ECC09446 /* License-swift-numerics.txt */,
 				C932E304D912AB316BC6E089 /* License-swift-transformers.txt */,
+				F44438A9054060359E5D57B4 /* License-swift-voice-composer.txt */,
 				C2728EFC09EA6377CA84BADB /* License-yyjson.txt */,
 				5F581F6FF7298F953DACF814 /* Notice-mlx-swift.txt */,
 				0F93790E6EEBE29CC9AE1971 /* Notice-swift-asn1.txt */,
@@ -405,6 +412,7 @@
 		D81DB76A5A63BFBDF3A97817 /* Chats */ = {
 			isa = PBXGroup;
 			children = (
+				03A9F474A900221F7215CE9F /* ChatDictation.swift */,
 				1FFE85355850C51BC7B7E5D4 /* ChatSettingsSheet.swift */,
 				8A25D3351A01121D3160D1A1 /* ChatsListView.swift */,
 				BAF1996168FE99F8830D3534 /* ChatView.swift */,
@@ -485,6 +493,7 @@
 				736E3726AD1AE694612C9F5A /* MLXLMCommon */,
 				6E65254C73F3FE464689D426 /* Tokenizers */,
 				48DC51EDEA9422DA29A37007 /* MLXOptimizers */,
+				306012C90D51A687A9C32DCC /* VoiceComposer */,
 			);
 			productName = Pocketfire;
 			productReference = CB549E71D6A1EFDE038EDE23 /* Pocketfire.app */;
@@ -517,6 +526,7 @@
 				D0F8C38D2EDDA8B2C90EC6A2 /* XCRemoteSwiftPackageReference "mlx-swift" */,
 				1434BB4E16B786B121F64234 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */,
 				F6059E3159F63FB20CE7FFE1 /* XCRemoteSwiftPackageReference "swift-transformers" */,
+				3ED6A74B903BB7DA0CD0B3B3 /* XCRemoteSwiftPackageReference "swift-voice-composer" */,
 				F81FED7602CF9DD1CF420B83 /* XCLocalSwiftPackageReference "Packages/PocketfireKit" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -548,6 +558,7 @@
 				B39EC52ACFD142FC223E2203 /* License-swift-jinja.txt in Resources */,
 				79675BA9AEEAD96333630A32 /* License-swift-numerics.txt in Resources */,
 				DA3C8859E98DA9D1275DBCF5 /* License-swift-transformers.txt in Resources */,
+				79431FB7B2DC5EFFEFFFE1B0 /* License-swift-voice-composer.txt in Resources */,
 				CF7EABE5C59CCCA8A7E7AD4C /* License-yyjson.txt in Resources */,
 				F233986B84280CC9E307BDB7 /* Notice-mlx-swift.txt in Resources */,
 				9CCD93E03C4F85AF7C91D99A /* Notice-swift-asn1.txt in Resources */,
@@ -574,6 +585,7 @@
 				076FA861901726D2491B1534 /* AttachmentViews.swift in Sources */,
 				9E3620690AFE77020345FD9F /* BackgroundDownloader.swift in Sources */,
 				A9AA001805F4655591263A0D /* BenchmarkView.swift in Sources */,
+				C6EBA7E1C686E580CE4569BF /* ChatDictation.swift in Sources */,
 				B26AF99B9C5A309BE97937D2 /* ChatSettingsSheet.swift in Sources */,
 				62049AA4E1A310AE8606FB50 /* ChatTemplateEditorView.swift in Sources */,
 				7D60B19227F65E32B1449EF7 /* ChatView.swift in Sources */,
@@ -773,6 +785,8 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Pocketfire uses the camera to snap photos you attach to a chat. Photos are read on this iPhone and never uploaded.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Pocketfire uses Face ID to unlock the app and your locked chats. Your face data never leaves the Secure Enclave.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pocketfire uses the microphone when you dictate a message. Your voice stays on this iPhone.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Pocketfire turns your speech into editable text on this iPhone. Your voice is never uploaded.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -805,6 +819,8 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Pocketfire uses the camera to snap photos you attach to a chat. Photos are read on this iPhone and never uploaded.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Pocketfire uses Face ID to unlock the app and your locked chats. Your face data never leaves the Secure Enclave.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Pocketfire uses the microphone when you dictate a message. Your voice stays on this iPhone.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Pocketfire turns your speech into editable text on this iPhone. Your voice is never uploaded.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -860,6 +876,14 @@
 				minimumVersion = 3.32.3;
 			};
 		};
+		3ED6A74B903BB7DA0CD0B3B3 /* XCRemoteSwiftPackageReference "swift-voice-composer" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ivan-magda/swift-voice-composer";
+			requirement = {
+				kind = revision;
+				revision = 0da3a415795b894aaf03456aab0b63f1d16d9af9;
+			};
+		};
 		D0F8C38D2EDDA8B2C90EC6A2 /* XCRemoteSwiftPackageReference "mlx-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/ml-explore/mlx-swift";
@@ -882,6 +906,11 @@
 		0FBC6578A6EA8254CB3C6BF1 /* DesignSystem */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = DesignSystem;
+		};
+		306012C90D51A687A9C32DCC /* VoiceComposer */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3ED6A74B903BB7DA0CD0B3B3 /* XCRemoteSwiftPackageReference "swift-voice-composer" */;
+			productName = VoiceComposer;
 		};
 		48DC51EDEA9422DA29A37007 /* MLXOptimizers */ = {
 			isa = XCSwiftPackageProductDependency;
