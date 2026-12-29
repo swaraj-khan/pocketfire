@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  🧪 <strong>The TestFlight beta is open.</strong> <a href="#-join-the-beta">Request an invite on Discord</a> and help shape Pocketfire before launch.
+  🧪 <strong>The TestFlight beta is open.</strong> <a href="https://testflight.apple.com/join/b2JX1VRS">Install it on your iPhone</a> and help shape Pocketfire before launch.
 </p>
 
 ---
@@ -90,7 +90,7 @@ If that resonates, **give it a ⭐** and come build it with me.
 
 **Getting it on your iPhone**
 
-- **Join the TestFlight beta, free.** [Request an invite on Discord](#-join-the-beta) and install it with Apple's TestFlight app. No Mac needed.
+- **Join the TestFlight beta, free.** [Install the beta](https://testflight.apple.com/join/b2JX1VRS) with Apple's TestFlight app. No Mac needed.
 - **Build it yourself, free.** Follow the [quick start](#-quick-start) below. Everything you need is in this repo.
 - **App Store (coming soon).** A one-time purchase that funds development, with no subscription and no ads, ever.
 
@@ -102,14 +102,16 @@ If that resonates, **give it a ⭐** and come build it with me.
 
 Pocketfire is in **public beta on TestFlight**, Apple's app for testing apps before they reach the App Store. Beta testers get new builds first and help decide what ships.
 
-**How to get an invite**
+1. **Install [TestFlight](https://apps.apple.com/app/testflight/id899247664)** from the App Store. It's Apple's free app for trying betas.
+2. **Open [the Pocketfire beta link](https://testflight.apple.com/join/b2JX1VRS)** on your iPhone, then tap **Accept** and **Install**.
+3. **Download a model** in the Models tab. Look for the "Runs well" badge.
+4. **Tell us what you find.** Use **Send Beta Feedback** in TestFlight (take a screenshot in the app to start one), or share it on [Discord](https://discord.gg/4T6mETUaSz). Crashes, slow models and confusing screens are all useful.
 
-1. **Join the [Pocketfire Discord](https://discord.gg/4T6mETUaSz).**
-2. **Open `#testflight-access` and press Request access.** A short private form asks for the email address to send the invite to, your iPhone model and iOS version, what you'd use Pocketfire for, and whether you'll report bugs. Only Pocketfire's developer sees your answers. Your email is never posted in a channel.
-3. **Watch your inbox.** When your invite is approved, Apple emails you. Install [TestFlight](https://apps.apple.com/app/testflight/id899247664) on your iPhone, open the email and tap **View in TestFlight**, then **Install**.
-4. **Tell us what you find.** Use **Send Beta Feedback** in TestFlight (take a screenshot in the app to start one), or post in the Discord. Crashes, slow models and confusing screens are all useful.
+You need an iPhone on **iOS 18 or later**. See [recommended devices](#-the-phone-app) for which models run well on yours. If TestFlight says the beta is full, ask on Discord.
 
-You need an iPhone on **iOS 18 or later**. See [recommended devices](#-the-phone-app) for which models run well on yours. Places are limited, so requests are approved in batches. Read what the request form collects in the [beta request privacy notice](https://swaraj-khan.github.io/pocketfire/beta-privacy.html) and [terms](https://swaraj-khan.github.io/pocketfire/beta-terms.html).
+### 💬 Come talk about it
+
+You don't need Discord to use the app, but we'd love to have you there. **[Join the Pocketfire Discord](https://discord.gg/4T6mETUaSz)** to tell us what works, what doesn't and what you want next. Your feedback helps decide what gets built.
 
 ### 🔥 Beta testers
 
@@ -119,7 +121,7 @@ The people testing Pocketfire before launch. Thank you!
 <p><sub>Your profile could be first. See below.</sub></p>
 <!-- BETA-TESTERS:END -->
 
-**Want your profile here?** It's opt-in. Once you're testing, post your GitHub username in `#testflight-access` and say you'd like to be listed, or open a pull request that runs `scripts/add-beta-tester.sh <your-github-username>` (it updates this list and the website). Only your public GitHub avatar and username are shown, never your email or Discord details. Ask on Discord to be removed at any time.
+**Want your profile here?** It's opt-in. Once you're testing, post your GitHub username in the Discord and say you'd like to be listed, or open a pull request that runs `scripts/add-beta-tester.sh <your-github-username>` (it updates this list and the website). Only your public GitHub avatar and username are shown, never your email or Discord details. Ask on Discord to be removed at any time.
 
 ---
 
@@ -269,7 +271,7 @@ Want one of these? Comment on its issue, or grab it and open a PR.
 
 Pocketfire is built in the open, and **first-time contributors are genuinely welcome.** You don't need to be an ML expert. Most of the app is plain SwiftUI.
 
-**Questions or ideas?** Join the [Pocketfire Discord](https://discord.gg/4T6mETUaSz) to get help, share feedback and [request a TestFlight invite](#-join-the-beta).
+**Questions or ideas?** Join the [Pocketfire Discord](https://discord.gg/4T6mETUaSz) to talk about the app, get help and share feedback.
 
 **Pick what fits the gear you have:**
 
@@ -293,7 +295,7 @@ Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for setup, code style and how PRs ar
 
 ## 🏕 Community
 
-- 🧪 **[Discord](https://discord.gg/4T6mETUaSz):** chat, help and [TestFlight beta invites](#-join-the-beta)
+- 🧪 **[Discord](https://discord.gg/4T6mETUaSz):** talk about the app, get help and share feedback
 - 💬 **[Discussions](https://github.com/swaraj-khan/pocketfire/discussions):** questions, ideas, show-and-tell (post your tokens/sec!)
 - 🐛 **[Issues](https://github.com/swaraj-khan/pocketfire/issues):** bugs and feature requests
 - 🔐 **[Security](SECURITY.md):** please report vulnerabilities privately
